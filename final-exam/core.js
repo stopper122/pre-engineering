@@ -1,0 +1,156 @@
+/* Final exam engine shared by final-exam.html and final-exam-results.html.
+   Adaptive scoring: each answer updates a probability curve over ability 0-4
+   (a simple item-response model). The next question is one level harder after
+   a right answer and one level easier after a wrong one (or stays put at the ends),
+   picking the level closest to the current estimate. */
+(function (G) {
+  'use strict';
+  const PARTS = [
+    { key: 'g', name: 'Gears' },
+    { key: 's', name: 'SolidWorks' },
+    { key: 'e', name: 'Basic Electricity' }
+  ];
+  const LEVEL_B = [0, 0.5, 1.5, 2.5, 3.5]; // difficulty of level 1-4 questions on the 0-4 scale
+  const A = 1.7, C = 0.22;               // discrimination, guessing floor (4 choices)
+  const GRID = []; for (let t = -1; t <= 5.0001; t += 0.05) GRID.push(+t.toFixed(2));
+
+  function pc(t, b) { return C + (1 - C) / (1 + Math.exp(-A * (t - b))); }
+  function posterior(resp) {
+    let w = GRID.map(() => 1);
+    for (const r of resp) {
+      const b = LEVEL_B[r.lv];
+      w = w.map((x, i) => x * (r.ok ? pc(GRID[i], b) : 1 - pc(GRID[i], b)));
+    }
+    const s = w.reduce((a, b) => a + b, 0);
+    return w.map(x => x / s);
+  }
+  function estimate(resp) {
+    if (!resp.length) return 2;
+    const p = posterior(resp); let m = 0;
+    p.forEach((x, i) => { m += x * GRID[i]; });
+    return m;
+  }
+  function score(resp) { return Math.max(0, Math.min(4, Math.round(estimate(resp) * 10) / 10)); }
+  function nextLevel(resp) {
+    if (!resp.length) return 2;
+    const last = resp[resp.length - 1], est = estimate(resp);
+    let lo, hi;
+    if (last.ok) { lo = last.lv; hi = Math.min(4, last.lv + 1); } else { lo = Math.max(1, last.lv - 1); hi = last.lv; }
+    let best = lo, bd = 1e9;
+    for (let L = lo; L <= hi; L++) { const d = Math.abs(LEVEL_B[L] + 0.5 - est); if (d < bd - 1e-9) { bd = d; best = L; } }
+    // after a right answer, prefer moving up; after a wrong one, prefer moving down, unless the estimate clearly says stay
+    if (last.ok && best === lo && hi > lo && est > LEVEL_B[lo] + 0.5) best = hi;
+    if (!last.ok && best === hi && lo < hi && est < LEVEL_B[hi] + 0.5) best = lo;
+    return best;
+  }
+
+  /* ---------- seeded random ---------- */
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    f.int = (lo, hi) => lo + Math.floor(f() * (hi - lo + 1));
+    f.pick = arr => arr[Math.floor(f() * arr.length)];
+    f.shuffle = arr => { const b = arr.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    return f;
+  }
+  function hash32(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+
+  /* ---------- question bank (stored encoded in final-exam/bank.js) ---------- */
+  let BANK = null;
+  function loadBank() {
+    if (BANK) return BANK;
+    const KEY = 'bulldog-gears-volts';
+    const bin = atob(G.__FXB);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length) ^ (i * 7 & 255);
+    const src = new TextDecoder().decode(bytes);
+    BANK = (new Function(src))();
+    BANK.byId = {}; const cnt = {};
+    BANK.items.forEach(it => { it.pidx = cnt[it.part] = (cnt[it.part] ?? -1) + 1; BANK.byId[it.id] = it; });
+    return BANK;
+  }
+  // Build the question a student sees: item + seed -> text, svg, shuffled choices, correct index
+  function render(item, seed) {
+    const r = rng(seed);
+    const m = item.make(r);
+    const choices = r.shuffle([m.ans].concat(m.wrong.slice(0, 3)));
+    return { q: m.q, svg: m.svg || '', choices, correct: choices.indexOf(m.ans) };
+  }
+  function pickItem(part, lv, used, r) {
+    const B = loadBank();
+    const pool = B.items.filter(it => it.part === part);
+    const usedSet = new Set(used);
+    const tryLv = [lv, lv + 1, lv - 1, lv + 2, lv - 2, lv + 3, lv - 3].filter(L => L >= 1 && L <= 4);
+    for (const L of tryLv) {
+      const fresh = pool.filter(it => it.lv === L && !usedSet.has(it.id));
+      if (fresh.length) return r.pick(fresh);
+      if (L === lv) { // reuse a number-generator question with new numbers before changing level
+        const gens = pool.filter(it => it.lv === L && it.gen);
+        const counts = {}; used.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+        const g2 = gens.filter(it => (counts[it.id] || 0) < 2);
+        if (g2.length) return r.pick(g2);
+      }
+    }
+    return r.pick(pool);
+  }
+
+  /* ---------- result code ---------- */
+  const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function toB32(bytes) { let bits = 0, val = 0, out = ''; for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } val &= 0xff; } if (bits > 0) out += B32[(val << (5 - bits)) & 31]; return out; }
+  function fromB32(s) { let bits = 0, val = 0; const out = []; for (const ch of s) { const v = B32.indexOf(ch); if (v < 0) return null; val = (val << 5) | v; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } val &= 0xff; } return out; }
+  const EPOCH = Date.UTC(2026, 0, 1) / 60000;
+  // state.done: {parts:[{key, resp:[{id, lv, ok}]}], name, period, start, end, leaves, attempt}
+  function encodeResult(st) {
+    const B = loadBank();
+    const enc = new TextEncoder();
+    const name = Array.from(enc.encode(st.name.slice(0, 40)));
+    const by = [B.version & 255];
+    const put32 = v => by.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+    put32(Math.max(0, Math.round(st.start / 60000 - EPOCH)));
+    by.push(Math.min(255, Math.round((st.end - st.start) / 60000)));
+    by.push(st.period & 255, Math.min(255, st.leaves), Math.min(255, st.attempt));
+    for (const p of st.parts) {
+      by.push(Math.round(score(p.resp) * 10), p.resp.length);
+      for (const r of p.resp) by.push(B.byId[r.id].pidx & 127 | (r.ok ? 128 : 0));
+    }
+    by.push(name.length, ...name);
+    const h = hash32(B.secret + by.join(','));
+    by.push((h >>> 16) & 255, (h >>> 8) & 255, h & 255);
+    const s = toB32(by);
+    return 'FX' + s.match(/.{1,5}/g).join('-');
+  }
+  function decodeResult(code) {
+    const B = loadBank();
+    const raw = code.toUpperCase().replace(/^FX/, '').replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    const by = fromB32(raw);
+    if (!by || by.length < 20) return { ok: false, error: 'Code is incomplete' };
+    let i = 0; const g = () => by[i++];
+    const out = { valid: true };
+    out.version = g();
+    const mins = ((g() << 24) | (g() << 16) | (g() << 8) | g()) >>> 0;
+    out.start = new Date((mins + EPOCH) * 60000);
+    out.minutes = g(); out.period = g(); out.leaves = g(); out.attempt = g();
+    out.parts = [];
+    for (const P of PARTS) {
+      const sc = g() / 10, n = g(), resp = [];
+      for (let k = 0; k < n; k++) { const b = g(); const it = B.items.filter(x => x.part === P.key)[b & 127]; resp.push({ ok: !!(b & 128), id: it ? it.id : '?', lv: it ? it.lv : 0, topic: it ? it.topic : '?' }); }
+      out.parts.push({ key: P.key, name: P.name, score: sc, resp });
+    }
+    const nl = g(); const nb = by.slice(i, i + nl); i += nl;
+    out.name = new TextDecoder().decode(new Uint8Array(nb));
+    const body = by.slice(0, i);
+    const h = hash32(B.secret + body.join(','));
+    const chk = [(h >>> 16) & 255, (h >>> 8) & 255, h & 255];
+    if (by.length < i + 3 || chk.some((c, k) => c !== by[i + k])) out.valid = false;
+    if (out.version !== B.version) out.valid = false;
+    // re-check each part score from its answers
+    out.parts.forEach(p => { if (Math.abs(score(p.resp) - p.score) > 0.051) out.valid = false; });
+    out.ok = true;
+    return out;
+  }
+  // 4-digit start code for a given date (YYYY-MM-DD), changes daily
+  function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
+  function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  G.FX = { PARTS, LEVEL_B, estimate, score, nextLevel, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+})(typeof window !== 'undefined' ? window : globalThis);

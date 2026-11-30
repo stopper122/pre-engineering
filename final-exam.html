@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pre-Engineering Final Exam</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --ok:#2f7d3b; --warn:#b33825;
+  --gear:#fbe8dd; --gear2:#efe6da; --paper:#ffffff;
+  --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Lexend","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
+  --accent:#ff9a5c; --accent-soft:#3a2518; --ok:#7fd08a; --warn:#ff8a7a;
+  --gear:#3a2518; --gear2:#2a241e; --paper:#1f1b17; color-scheme:dark }}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:800}
+h2{font-size:1.45rem;font-weight:800}
+p{margin:0}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+label{display:grid;gap:5px;font-weight:700}
+input,select{font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+button{font:700 1.05rem var(--body);padding:12px 20px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.45;cursor:not-allowed}
+button.secondary{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.check input{width:auto;margin-top:6px}
+ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.err{color:var(--warn);font-weight:700;min-height:1.4em}
+.progress{display:grid;gap:6px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.qtext{font-size:1.15rem;font-weight:500}
+.qtext b{font-weight:700}
+.fig{display:flex;justify-content:center;color:var(--ink)}
+.fig svg{width:100%;height:auto}
+.choices{display:grid;gap:10px}
+.choice{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font:500 1rem/1.45 var(--body)}
+.choice .ltr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700}
+.choice:hover{border-color:var(--accent)}
+.choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+.choice.sel .ltr{background:var(--accent);border-color:var(--accent);color:#fff}
+.noselect{-webkit-user-select:none;user-select:none}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;max-width:calc(100% - 32px);text-align:center;z-index:9}
+.notice{background:var(--accent-soft);border:2px solid var(--accent);border-radius:12px;padding:12px 14px;font-weight:500}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:560px){.parts{grid-template-columns:1fr}}
+.part{border:2px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:2px}
+.part b{font:800 2rem var(--display);color:var(--accent)}
+.code{font:700 1.05rem/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:2px dashed var(--accent);border-radius:12px;padding:14px;overflow-wrap:anywhere;word-break:break-all;-webkit-user-select:all;user-select:all}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <noscript><p>This exam needs JavaScript turned on.</p></noscript>
+</main>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="final-exam/bank.js?v=1"></script>
+<script src="final-exam/core.js?v=1"></script>
+<script>
+(function(){
+'use strict';
+/* ===== Settings Mr. Brown can change ===== */
+const QUESTIONS_PER_PART = 12;     // questions in each of the 3 parts
+const REQUIRE_START_CODE = true;   // students need today's 4-digit code (shown on the results page)
+const SHOW_SCORES_TO_STUDENT = true;
+const PERIODS = ['1','2','3','4','5','6','7','8'];
+const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
+/* ========================================= */
+
+const KEY = 'pe-final-exam-v1', ATTEMPTS = 'pe-final-exam-attempts';
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// state is stored lightly scrambled so it is not readable at a glance
+function pack(o){ const s = unescape(encodeURIComponent(JSON.stringify(o))); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(77+i%23)); return btoa(t); }
+function unpack(b){ const s=atob(b); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(77+i%23)); return JSON.parse(decodeURIComponent(escape(t))); }
+let mem = null; // fallback if storage is blocked
+function load(){ try{ const v = localStorage.getItem(KEY); return v ? unpack(v) : mem; }catch(e){ return mem; } }
+function save(){ mem = S; try{ localStorage.setItem(KEY, pack(S)); }catch(e){} }
+
+let S = load() || { stage: 'start' };
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add('hidden'),3500); }
+
+/* ----- integrity: no back button, count leaving the page ----- */
+history.pushState({fx:1}, '', location.href);
+addEventListener('popstate', () => { history.pushState({fx:1}, '', location.href); if (S.stage!=='start' && S.stage!=='done') toast('Going back is turned off during the final.'); });
+addEventListener('beforeunload', e => { if (S.stage==='q' || S.stage==='intro'){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState==='hidden' && (S.stage==='q' || S.stage==='intro')) { S.leaves=(S.leaves||0)+1; save(); }
+  if (document.visibilityState==='visible' && (S.stage==='q' || S.stage==='intro') && S.leaves) toast('You left the exam page ('+S.leaves+'×). Mr. Brown can see this count.');
+});
+document.addEventListener('contextmenu', e => { if (S.stage==='q') e.preventDefault(); });
+document.addEventListener('copy', e => { if (S.stage==='q') e.preventDefault(); });
+
+function render(){
+  if (S.stage==='start') return renderStart();
+  if (S.stage==='intro') return renderIntro();
+  if (S.stage==='q') return renderQ();
+  if (S.stage==='done') return renderDone();
+}
+
+function renderStart(){
+  app.innerHTML = `
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">Mr. Brown's Pre-Engineering</span>
+    <h1>Final Exam</h1>
+    <p class="muted">Three parts: Gears, SolidWorks, and Basic Electricity. ${QUESTIONS_PER_PART} questions each.</p>
+  </header>
+  <section class="panel">
+    <h2>How this exam works</h2>
+    <ul class="rules">
+      <li>The questions <b>adapt to you</b>. Get one right and the next is a little harder. Miss one and the next is a little easier. Each part finds your level on a 0 to 4 scale.</li>
+      <li>Hard questions are supposed to feel hard. Do your best on each one; you are not expected to get them all.</li>
+      <li>You <b>cannot go back</b> or skip. Choose an answer, then press <b>Lock in answer</b>.</li>
+      <li>Stay on this page. Leaving the page or switching tabs is counted and reported to Mr. Brown.</li>
+      <li>Have scratch paper and a calculator ready if Mr. Brown allows them.</li>
+      <li>At the end you get a <b>result code</b>. Copy it and turn it in the way Mr. Brown tells you.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <div class="row">
+      <label>First name<input id="first" autocomplete="given-name" maxlength="20"></label>
+      <label>Last name<input id="last" autocomplete="family-name" maxlength="20"></label>
+    </div>
+    <div class="row">
+      <label>Class period<select id="period"><option value="">Choose…</option>${PERIODS.map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label>
+      ${REQUIRE_START_CODE ? '<label>Start code (from the board)<input id="scode" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '<span></span>'}
+    </div>
+    <label class="check"><input type="checkbox" id="honor"> I will do my own work, without notes, websites, AI, or help from anyone.</label>
+    <p class="err" id="err"></p>
+    <div><button id="go">Start the final</button></div>
+  </section>`;
+  document.getElementById('go').onclick = startExam;
+}
+
+function startExam(){
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const first=v('first'), last=v('last'), period=v('period'), err=document.getElementById('err');
+  if (!first || !last) return err.textContent='Type your first and last name.';
+  if (!period) return err.textContent='Choose your class period.';
+  if (REQUIRE_START_CODE && v('scode') !== FX.startCode(FX.today())) return err.textContent='That start code is not right. Check the board or ask Mr. Brown.';
+  if (!document.getElementById('honor').checked) return err.textContent='Check the box to agree to do your own work.';
+  let attempt = 1; try{ attempt = (+localStorage.getItem(ATTEMPTS)||0)+1; localStorage.setItem(ATTEMPTS, attempt); }catch(e){}
+  const now = Date.now();
+  S = { stage:'intro', name: last+', '+first, period:+period, start: now, leaves:0, attempt,
+        seed: FX.hash32(first+last+now+Math.random()), part:0,
+        parts: FX.PARTS.map(p => ({ key:p.key, resp:[] })), cur:null };
+  save(); render(); scrollTo(0,0);
+}
+
+function renderIntro(){
+  const P = FX.PARTS[S.part];
+  const blurb = { g:'Gear ratios, speed and torque, gear trains, and your EV gearing.', s:'Sketches, relations, features, and assembly mates.', e:'Voltage, current, resistance, circuits, batteries, and using the multimeter.' }[P.key];
+  app.innerHTML = `
+  <header style="display:grid;gap:8px"><span class="eyebrow">Part ${S.part+1} of 3 · ${esc(S.name)}</span><h1>${P.name}</h1></header>
+  <section class="panel">
+    <p>${blurb}</p>
+    <p class="muted">${QUESTIONS_PER_PART} questions. The first one is medium difficulty.</p>
+    <div><button id="go">Begin Part ${S.part+1}</button></div>
+  </section>`;
+  document.getElementById('go').onclick = () => { S.stage='q'; nextQuestion(); save(); render(); scrollTo(0,0); };
+}
+
+function nextQuestion(){
+  const p = S.parts[S.part];
+  const used = p.resp.map(r=>r.id);
+  const r = FX.rng((S.seed + S.part*7919 + p.resp.length*104729) >>> 0);
+  const lv = FX.nextLevel(p.resp);
+  const it = FX.pickItem(p.key, lv, used, r);
+  S.cur = { id: it.id, seed: r.int(1, 2147483646) };
+}
+
+let picked = -1;
+function renderQ(){
+  if (!S.cur) nextQuestion();
+  const P = FX.PARTS[S.part], p = S.parts[S.part];
+  const item = FX.loadBank().byId[S.cur.id];
+  const Q = FX.render(item, S.cur.seed);
+  const n = p.resp.length + 1;
+  const done = S.part*QUESTIONS_PER_PART + p.resp.length, total = 3*QUESTIONS_PER_PART;
+  picked = -1;
+  app.innerHTML = `
+  <div class="progress"><span class="eyebrow">Part ${S.part+1} of 3 · ${P.name} · Question ${n} of ${QUESTIONS_PER_PART}</span>
+    <div class="bar"><i style="width:${(done/total*100).toFixed(1)}%"></i></div></div>
+  <section class="panel noselect">
+    <p class="qtext">${Q.q}</p>
+    ${Q.svg ? `<div class="fig">${Q.svg}</div>` : ''}
+    <div class="choices" role="radiogroup">
+      ${Q.choices.map((c,i)=>`<button class="choice" role="radio" aria-checked="false" data-i="${i}"><span class="ltr">${'ABCD'[i]}</span><span>${c}</span></button>`).join('')}
+    </div>
+    <div class="actions"><span class="muted small">${esc(S.name)}</span><button id="lock" disabled>Lock in answer</button></div>
+  </section>`;
+  app.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    picked = +b.dataset.i;
+    app.querySelectorAll('.choice').forEach(x => { const on = x===b; x.classList.toggle('sel', on); x.setAttribute('aria-checked', on); });
+    document.getElementById('lock').disabled = false;
+  });
+  document.getElementById('lock').onclick = () => {
+    if (picked < 0) return;
+    const p2 = S.parts[S.part];
+    p2.resp.push({ id: item.id, lv: item.lv, ok: picked === Q.correct, a: picked });
+    S.cur = null;
+    if (p2.resp.length >= QUESTIONS_PER_PART) {
+      S.part++;
+      if (S.part >= 3) { finish(); return; }
+      S.stage = 'intro';
+    } else nextQuestion();
+    save(); render(); scrollTo(0,0);
+  };
+}
+
+function finish(){
+  S.end = Date.now(); S.stage='done'; S.cur=null;
+  S.code = FX.encodeResult(S);
+  save(); render(); scrollTo(0,0);
+}
+
+function renderDone(){
+  const scores = S.parts.map(p => FX.score(p.resp));
+  const avg = scores.reduce((a,b)=>a+b,0)/3;
+  app.innerHTML = `
+  <header style="display:grid;gap:8px"><span class="eyebrow">Final Exam · Finished</span><h1>Nice work, ${esc(S.name.split(', ')[1]||S.name)}.</h1>
+  <p class="muted">${esc(S.name)} · Period ${S.period} · ${new Date(S.end).toLocaleString()}</p></header>
+  ${SHOW_SCORES_TO_STUDENT ? `<section class="panel"><h2>Your levels (0 to 4)</h2>
+    <div class="parts">${FX.PARTS.map((P,i)=>`<div class="part"><span class="muted small">${P.name}</span><b>${scores[i].toFixed(1)}</b></div>`).join('')}</div>
+    <p class="muted small">Average: ${avg.toFixed(1)} out of 4. Mr. Brown records your final score.</p></section>` : ''}
+  <section class="panel">
+    <h2>Your result code</h2>
+    <p>Copy this whole code and turn it in where Mr. Brown tells you. Do not change it; a changed code will not work.</p>
+    <div class="code" id="code">${S.code}</div>
+    <div class="actions"><button id="copy">Copy code</button><span class="muted small" id="copied"></span></div>
+    <div class="notice">Keep this page open until Mr. Brown says your code has been turned in.</div>
+  </section>
+  <section class="panel">
+    <details><summary class="muted small">Teacher: reset this computer for a new attempt</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <label>Teacher PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+        <div><button class="secondary" id="reset">Reset</button></div><p class="err" id="perr"></p>
+      </div></details>
+  </section>`;
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(S.code); document.getElementById('copied').textContent='Copied.'; }
+    catch(e){ const r=document.createRange(); r.selectNodeContents(document.getElementById('code')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById('copied').textContent='Selected. Press Ctrl+C to copy.'; }
+  };
+  document.getElementById('reset').onclick = async () => {
+    const pin = document.getElementById('pin').value.trim();
+    let h = '';
+    try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fx-teacher|'+pin)); h = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); } catch(e){}
+    if (h !== TEACHER_PIN_HASH) { document.getElementById('perr').textContent='Wrong PIN.'; return; }
+    S = { stage:'start' }; save(); render(); scrollTo(0,0);
+  };
+}
+
+render();
+})();
+</script>
+</body>
+</html>

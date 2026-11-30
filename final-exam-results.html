@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Final Exam Results</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --ok:#2f7d3b; --warn:#b33825; --warn-soft:#fde4df;
+  --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Lexend","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
+  --accent:#ff9a5c; --accent-soft:#3a2518; --ok:#7fd08a; --warn:#ff8a7a; --warn-soft:#3d1f1a; color-scheme:dark }}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px 64px;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);font-weight:800}
+h2{font-size:1.3rem;font-weight:800}
+p{margin:0}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;min-width:0}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+textarea,input{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px;width:100%}
+textarea{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+button{font:700 .98rem var(--body);padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.start{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.big{font:800 3rem/1 var(--display);color:var(--accent);letter-spacing:.08em}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:.92rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+td.n{font-variant-numeric:tabular-nums;font-weight:700}
+tr.main{cursor:pointer} tr.main:hover{background:var(--accent-soft)}
+tr.flag td{background:var(--warn-soft)}
+.badge{display:inline-block;white-space:nowrap;font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid currentColor;margin:1px 2px 1px 0}
+.bad{color:var(--warn)} .good{color:var(--ok)}
+.detail td{background:var(--bg)}
+.detail ol{margin:0;padding-left:1.4em;columns:3 260px;column-gap:24px;font-size:.85rem}
+.detail li{break-inside:avoid}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:.88rem}
+.levels div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.levels b{color:var(--accent);font-family:var(--display);font-size:1.2rem}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:8px">
+    <span class="eyebrow">Teacher page · Pre-Engineering Final</span>
+    <h1>Final Exam Results</h1>
+    <p class="muted">Get today's start code, then paste students' result codes to see their scores.</p>
+  </header>
+
+  <section class="panel">
+    <h2>1. Today's start code</h2>
+    <p class="muted small">Students need this 4-digit code to begin. It changes every day at midnight. Write it on the board when the exam starts.</p>
+    <div class="start" id="pinbox">
+      <label style="display:grid;gap:4px;font-weight:700;max-width:220px">Teacher PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <label style="display:grid;gap:4px;font-weight:700;max-width:200px">Date<input id="day" type="date"></label>
+      <button id="show">Show code</button>
+    </div>
+    <p class="bad small" id="pinerr"></p>
+    <div id="codebox" class="hidden"><span class="muted small" id="codeday"></span><div class="big" id="scode"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Paste result codes</h2>
+    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Every code starting with FX is found automatically. Duplicates are merged.</p>
+    <textarea id="paste" placeholder="FX04001-…"></textarea>
+    <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Scores</h2>
+    <p class="muted small">Click a row to see each question the student got, its level, and whether it was right. Rows in red need a look.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Student</th><th>Per.</th><th>Started</th><th>Min</th><th>Gears</th><th>SolidWorks</th><th>Electricity</th><th>Average</th><th>%</th><th>Flags</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="10" class="muted">No codes yet.</td></tr></tbody>
+    </table></div>
+    <p class="muted small">% = average ÷ 4. Use whichever your gradebook needs.</p>
+  </section>
+
+  <section class="panel">
+    <h2>What the 0-4 levels mean</h2>
+    <div class="levels">
+      <div><b>4</b><br>Gets the hardest questions right: multi-step calculations, troubleshooting, and design choices.</div>
+      <div><b>3</b><br>Solves multi-step problems (compound gears, Ohm's law with mA, choosing mates and end conditions).</div>
+      <div><b>2</b><br>Applies one step: a gear ratio, Ohm's law, the right relation or meter setting.</div>
+      <div><b>1</b><br>Knows the vocabulary and basic facts.</div>
+      <div><b>0</b><br>Misses even the basic questions (at about guessing level).</div>
+    </div>
+    <p class="muted small">Each part's score is an estimate from all its answers, weighted by question difficulty, so getting a level 4 question right counts more than a level 1. With 12 questions a part, expect about ±0.5 of wobble.</p>
+  </section>
+
+  <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
+</main>
+
+<script src="final-exam/bank.js?v=1"></script>
+<script src="final-exam/core.js?v=1"></script>
+<script>
+(function(){
+'use strict';
+const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('day').value = FX.today();
+
+async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
+let unlocked = false;
+try { unlocked = sessionStorage.getItem('fx-unlocked') === '1'; } catch(e){}
+async function showCode(){
+  if (!unlocked) {
+    let h=''; try { h = await sha('fx-teacher|' + $('pin').value.trim()); } catch(e){}
+    if (h !== TEACHER_PIN_HASH) { $('pinerr').textContent = 'Wrong PIN.'; return; }
+    unlocked = true; try { sessionStorage.setItem('fx-unlocked','1'); } catch(e){}
+  }
+  $('pinerr').textContent='';
+  const d = $('day').value || FX.today();
+  $('scode').textContent = FX.startCode(d);
+  $('codeday').textContent = 'Start code for ' + new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  $('codebox').classList.remove('hidden');
+}
+$('show').onclick = showCode;
+$('day').onchange = () => { if (unlocked) showCode(); };
+if (unlocked) showCode();
+
+let results = [];
+function readCodes(){
+  const text = $('paste').value;
+  try { localStorage.setItem('fx-paste', text); } catch(e){}
+  const found = text.toUpperCase().match(/FX[0-9A-Z]{5}(?:-[0-9A-Z]{1,5})+/g) || [];
+  const seen = new Set(); results = [];
+  for (const c of found) {
+    if (seen.has(c)) continue; seen.add(c);
+    const d = FX.decodeResult(c);
+    if (!d.ok) { results.push({ code:c, bad:true, name:'(unreadable code)', parts:[], flags:['Unreadable'] }); continue; }
+    d.code = c; d.flags = [];
+    if (!d.valid) d.flags.push('Code changed or damaged');
+    if (d.leaves >= 1) d.flags.push('Left page ' + d.leaves + '×');
+    if (d.attempt > 1) d.flags.push('Attempt #' + d.attempt + ' on this computer');
+    d.avg = d.parts.reduce((a,p)=>a+p.score,0)/3;
+    results.push(d);
+  }
+  // duplicate names
+  const byName = {};
+  results.forEach(r => { const k=(r.name||'').toLowerCase().replace(/\s+/g,' '); (byName[k]=byName[k]||[]).push(r); });
+  Object.values(byName).forEach(list => { if (list.length>1) list.forEach(r => r.flags.push(list.length+' codes for this name')); });
+  results.sort((a,b) => (a.period||0)-(b.period||0) || String(a.name).localeCompare(String(b.name)) || (a.start||0)-(b.start||0));
+  draw();
+}
+function draw(){
+  $('count').textContent = results.length ? results.length + ' code' + (results.length>1?'s':'') + ' found' : 'No codes found';
+  if (!results.length) { $('rows').innerHTML = '<tr><td colspan="10" class="muted">No codes yet.</td></tr>'; return; }
+  $('rows').innerHTML = results.map((r,i) => {
+    if (r.bad) return `<tr class="flag"><td colspan="10">${esc(r.code.slice(0,40))}… <span class="badge bad">Unreadable</span></td></tr>`;
+    const serious = !r.valid || r.flags.some(f => /codes for this name/.test(f));
+    const sc = r.parts.map(p => `<td class="n">${p.score.toFixed(1)}</td>`).join('');
+    const flags = r.flags.length ? r.flags.map(f=>`<span class="badge ${/changed|codes for/.test(f)?'bad':''}">${esc(f)}</span>`).join('') : '<span class="badge good">OK</span>';
+    const det = r.parts.map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join('');
+    return `<tr class="main ${serious?'flag':''}" data-i="${i}"><td><b>${esc(r.name)}</b></td><td>${r.period}</td><td>${r.start.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${r.minutes}</td>${sc}<td class="n">${r.avg.toFixed(2)}</td><td class="n">${Math.round(r.avg/4*100)}%</td><td>${flags}</td></tr>
+      <tr class="detail hidden" id="d${i}"><td colspan="10"><div style="display:grid;gap:10px">${det}</div></td></tr>`;
+  }).join('');
+  document.querySelectorAll('tr.main').forEach(tr => tr.onclick = () => $('d'+tr.dataset.i).classList.toggle('hidden'));
+}
+function csv(){
+  if (!results.length) return;
+  const q = v => '"' + String(v).replace(/"/g,'""') + '"';
+  const head = ['Last name','First name','Period','Started','Minutes','Gears','SolidWorks','Electricity','Average (0-4)','Percent','Flags','Code'];
+  const lines = [head.map(q).join(',')];
+  results.filter(r=>!r.bad).forEach(r => {
+    const [last, first] = r.name.split(', ');
+    lines.push([last, first||'', r.period, r.start.toLocaleString(), r.minutes, ...r.parts.map(p=>p.score.toFixed(1)), r.avg.toFixed(2), Math.round(r.avg/4*100), r.flags.join('; '), r.code].map(q).join(','));
+  });
+  const blob = new Blob([lines.join('\r\n')], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'final-exam-scores-' + FX.today() + '.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+$('read').onclick = readCodes;
+$('csv').onclick = csv;
+$('clear').onclick = () => { $('paste').value=''; results=[]; draw(); try{localStorage.removeItem('fx-paste')}catch(e){} };
+try { const t = localStorage.getItem('fx-paste'); if (t) { $('paste').value = t; readCodes(); } } catch(e){}
+})();
+</script>
+</body>
+</html>
