@@ -14,26 +14,26 @@
   const A = 1.7, C = 0.22;               // discrimination, guessing floor (4 choices)
   const GRID = []; for (let t = -1; t <= 5.0001; t += 0.05) GRID.push(+t.toFixed(2));
 
-  function pc(t, b) { return C + (1 - C) / (1 + Math.exp(-A * (t - b))); }
-  function posterior(resp) {
+  function pc(t, b, c = C) { return c + (1 - c) / (1 + Math.exp(-A * (t - b))); }
+  function posterior(resp, c = C) {
     let w = GRID.map(() => 1);
     for (const r of resp) {
       const b = LEVEL_B[r.lv];
-      w = w.map((x, i) => x * (r.ok ? pc(GRID[i], b) : 1 - pc(GRID[i], b)));
+      w = w.map((x, i) => x * (r.ok ? pc(GRID[i], b, c) : 1 - pc(GRID[i], b, c)));
     }
     const s = w.reduce((a, b) => a + b, 0);
     return w.map(x => x / s);
   }
-  function estimate(resp) {
+  function estimate(resp, c) {
     if (!resp.length) return 2;
-    const p = posterior(resp); let m = 0;
+    const p = posterior(resp, c); let m = 0;
     p.forEach((x, i) => { m += x * GRID[i]; });
     return m;
   }
-  function score(resp) { return Math.max(0, Math.min(4, Math.round(estimate(resp) * 10) / 10)); }
-  function nextLevel(resp) {
+  function score(resp, c) { return Math.max(0, Math.min(4, Math.round(estimate(resp, c) * 10) / 10)); }
+  function nextLevel(resp, c) {
     if (!resp.length) return 2;
-    const last = resp[resp.length - 1], est = estimate(resp);
+    const last = resp[resp.length - 1], est = estimate(resp, c);
     let lo, hi;
     if (last.ok) { lo = last.lv; hi = Math.min(4, last.lv + 1); } else { lo = Math.max(1, last.lv - 1); hi = last.lv; }
     let best = lo, bd = 1e9;
@@ -148,9 +148,54 @@
     out.ok = true;
     return out;
   }
+
+  /* ---------- practical result codes (circuit lab, Classroom CAD) ----------
+     Same format is produced by Classroom CAD (src/finalcode.js there): keep the two in sync. */
+  const PRAC_SECRET = 'pe-practical-2026-q7';
+  const PRAC_KINDS = { 1: 'Circuit practical', 2: 'CAD practical' };
+  const CIRCUIT_GUESS = 0.05;
+  // st: {kind, name, period, start, end, leaves, attempt, score (0-4), items:[{lv, ok, x}]}  x = 0-15 extra (fault # or rubric)
+  function encodePractical(st) {
+    const name = Array.from(new TextEncoder().encode(String(st.name).slice(0, 40)));
+    const by = [1, st.kind & 255];
+    const m = Math.max(0, Math.round(st.start / 60000 - EPOCH));
+    by.push((m >>> 24) & 255, (m >>> 16) & 255, (m >>> 8) & 255, m & 255);
+    by.push(Math.min(255, Math.round((st.end - st.start) / 60000)), st.period & 255, Math.min(255, st.leaves || 0), Math.min(255, st.attempt || 1));
+    by.push(Math.round(st.score * 10), st.items.length);
+    for (const it of st.items) by.push((it.lv & 7) | ((it.x & 15) << 3) | (it.ok ? 128 : 0));
+    by.push(name.length, ...name);
+    const h = hash32(PRAC_SECRET + by.join(','));
+    by.push((h >>> 16) & 255, (h >>> 8) & 255, h & 255);
+    return (st.kind === 2 ? 'CD' : 'CK') + toB32(by).match(/.{1,5}/g).join('-');
+  }
+  function decodePractical(code) {
+    const raw = code.toUpperCase().replace(/^(CK|CD)/, '').replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    const by = fromB32(raw);
+    if (!by || by.length < 16) return { ok: false };
+    let i = 0; const g = () => by[i++];
+    const out = { ok: true, valid: true, practical: true };
+    out.version = g(); out.kind = g(); out.kindName = PRAC_KINDS[out.kind] || '?';
+    const mins = ((g() << 24) | (g() << 16) | (g() << 8) | g()) >>> 0;
+    out.start = new Date((mins + EPOCH) * 60000);
+    out.minutes = g(); out.period = g(); out.leaves = g(); out.attempt = g();
+    out.score = g() / 10;
+    const n = g(); out.items = [];
+    for (let k = 0; k < n; k++) { const b = g(); out.items.push({ lv: b & 7, x: (b >> 3) & 15, ok: !!(b & 128) }); }
+    const nl = g(); out.name = new TextDecoder().decode(new Uint8Array(by.slice(i, i + nl))); i += nl;
+    const h = hash32(PRAC_SECRET + by.slice(0, i).join(','));
+    const chk = [(h >>> 16) & 255, (h >>> 8) & 255, h & 255];
+    if (by.length < i + 3 || chk.some((c, k) => c !== by[i + k]) || out.version !== 1) out.valid = false;
+    if (out.kind === 1 && Math.abs(score(out.items, CIRCUIT_GUESS) - out.score) > 0.051) out.valid = false;
+    if (out.kind === 2 && Math.abs(cadScore(out.items) - out.score) > 0.051) out.valid = false;
+    return out;
+  }
+  // CAD practical: each drawing shows a level (1-4) and its rubric score (x, 0-4).
+  // Rubric 4 at level L demonstrates L; 3 -> L-0.5; 2 -> L-1; 1 -> L-2 (never below 0). Score = best shown.
+  function cadDemo(lv, r) { return Math.max(0, r >= 4 ? lv : r === 3 ? lv - 0.5 : r === 2 ? lv - 1 : r === 1 ? lv - 2 : 0); }
+  function cadScore(items) { return items.reduce((m, it) => Math.max(m, cadDemo(it.lv, it.x)), 0); }
   // 4-digit start code for a given date (YYYY-MM-DD), changes daily
   function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
   function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  G.FX = { PARTS, LEVEL_B, estimate, score, nextLevel, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -75,7 +75,7 @@ tr.flag td{background:var(--warn-soft)}
 
   <section class="panel">
     <h2>2. Paste result codes</h2>
-    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Every code starting with FX is found automatically. Duplicates are merged.</p>
+    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (CAD practical) are found automatically and combined by student name and period.</p>
     <textarea id="paste" placeholder="FX04001-…"></textarea>
     <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
   </section>
@@ -84,10 +84,10 @@ tr.flag td{background:var(--warn-soft)}
     <h2>3. Scores</h2>
     <p class="muted small">Click a row to see each question the student got, its level, and whether it was right. Rows in red need a look.</p>
     <div class="tablewrap"><table>
-      <thead><tr><th>Student</th><th>Per.</th><th>Started</th><th>Min</th><th>Gears</th><th>SolidWorks</th><th>Electricity</th><th>Average</th><th>%</th><th>Flags</th></tr></thead>
+      <thead><tr><th>Student</th><th>Per.</th><th>Gears</th><th>SolidWorks</th><th>Electricity</th><th>Circuit prac.</th><th>CAD prac.</th><th>Final</th><th>%</th><th>Flags</th></tr></thead>
       <tbody id="rows"><tr><td colspan="10" class="muted">No codes yet.</td></tr></tbody>
     </table></div>
-    <p class="muted small">% = average ÷ 4. Use whichever your gradebook needs.</p>
+    <p class="muted small">Final = written 40% (Gears, SolidWorks, Electricity at 13.3% each) + practical 60% (Circuit and CAD at 30% each). A missing part is left out and flagged. % = final ÷ 4.</p>
   </section>
 
   <section class="panel">
@@ -105,8 +105,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=1"></script>
-<script src="final-exam/core.js?v=1"></script>
+<script src="final-exam/bank.js?v=2"></script>
+<script src="final-exam/core.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -135,51 +135,86 @@ $('day').onchange = () => { if (unlocked) showCode(); };
 if (unlocked) showCode();
 
 let results = [];
+// How each part counts toward the final score (any part a student has no code for is left out and flagged).
+const WEIGHTS = { g: 4, s: 4, e: 4, ck: 9, cd: 9 }; // written 40% (13.3% each), practicals 60% (30% each)
+const COLS = [['g','Gears'],['s','SolidWorks'],['e','Electricity'],['ck','Circuit practical'],['cd','CAD practical']];
+const CK_LABELS = {
+  1: ['Blown bulb L1','Blown bulb L2','Blown bulb L3','Blown bulb L4','S2 won\'t turn on','S3 won\'t turn on'],
+  2: ['Open wire TP6–TP7','Open wire TP11–TP12','Open L1 socket','Open L3 socket','Open battery lead','S2 won\'t turn off','S3 won\'t turn off'],
+  3: ['Shorted L2 socket','Shorted L1 socket','Wrong bulb L4 (12 V)','Wrong bulb L3 (12 V)','Weak battery (10 Ω inside)'],
+  4: ['Corroded splice TP7–TP8 (47 Ω)','Bad L3 socket (22 Ω)','Bad L1 socket (15 Ω)','Bad wire TP11–TP12 (33 Ω)','Worn-out batteries (4.6 V)','Bad wire TP6–TP7 (27 Ω)']
+};
+const keyOf = (name, period) => String(name||'').toLowerCase().replace(/[^a-z,]/g,'') + '|' + period;
+const when = d => d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function readCodes(){
   const text = $('paste').value;
   try { localStorage.setItem('fx-paste', text); } catch(e){}
-  const found = text.toUpperCase().match(/FX[0-9A-Z]{5}(?:-[0-9A-Z]{1,5})+/g) || [];
-  const seen = new Set(); results = [];
+  const found = text.toUpperCase().match(/(?:FX|CK|CD)[0-9A-Z]{5}(?:-[0-9A-Z]{1,5})+/g) || [];
+  const seen = new Set(), byKey = {}; results = [];
+  const bad = [];
   for (const c of found) {
     if (seen.has(c)) continue; seen.add(c);
-    const d = FX.decodeResult(c);
-    if (!d.ok) { results.push({ code:c, bad:true, name:'(unreadable code)', parts:[], flags:['Unreadable'] }); continue; }
-    d.code = c; d.flags = [];
-    if (!d.valid) d.flags.push('Code changed or damaged');
-    if (d.leaves >= 1) d.flags.push('Left page ' + d.leaves + '×');
-    if (d.attempt > 1) d.flags.push('Attempt #' + d.attempt + ' on this computer');
-    d.avg = d.parts.reduce((a,p)=>a+p.score,0)/3;
-    results.push(d);
+    const isFX = c.startsWith('FX');
+    const d = isFX ? FX.decodeResult(c) : FX.decodePractical(c);
+    if (!d.ok) { bad.push(c); continue; }
+    d.code = c;
+    const k = keyOf(d.name, d.period);
+    const st = byKey[k] || (byKey[k] = { name: d.name, period: d.period, flags: [], fx: [], ck: [], cd: [] });
+    (isFX ? st.fx : d.kind === 2 ? st.cd : st.ck).push(d);
   }
-  // duplicate names
-  const byName = {};
-  results.forEach(r => { const k=(r.name||'').toLowerCase().replace(/\s+/g,' '); (byName[k]=byName[k]||[]).push(r); });
-  Object.values(byName).forEach(list => { if (list.length>1) list.forEach(r => r.flags.push(list.length+' codes for this name')); });
-  results.sort((a,b) => (a.period||0)-(b.period||0) || String(a.name).localeCompare(String(b.name)) || (a.start||0)-(b.start||0));
+  for (const st of Object.values(byKey)) {
+    const sc = {};
+    const one = (arr, label) => { if (arr.length > 1) st.flags.push({ t: arr.length + ' ' + label + ' codes', bad: true }); return arr[0] || null; };
+    st.w = one(st.fx, 'written'); st.c = one(st.ck, 'circuit'); st.d = one(st.cd, 'CAD');
+    for (const [lab, x] of [['Written', st.w], ['Circuit', st.c], ['CAD', st.d]]) {
+      if (!x) continue;
+      if (!x.valid) st.flags.push({ t: lab + ' code changed or damaged', bad: true });
+      if (x.leaves) st.flags.push({ t: lab + ': left page ' + x.leaves + '×' });
+      if (x.attempt > 1) st.flags.push({ t: lab + ': attempt #' + x.attempt });
+    }
+    if (st.w) st.w.parts.forEach(p => sc[p.key] = p.score);
+    if (st.c) sc.ck = st.c.score;
+    if (st.d) sc.cd = st.d.score;
+    st.sc = sc;
+    const missing = COLS.filter(([k]) => WEIGHTS[k] > 0 && sc[k] == null).map(c => c[1]);
+    if (missing.length && missing.length < 5) st.flags.push({ t: 'Missing: ' + missing.join(', ') });
+    let num = 0, den = 0; for (const [k] of COLS) if (sc[k] != null && WEIGHTS[k] > 0) { num += sc[k] * WEIGHTS[k]; den += WEIGHTS[k]; }
+    st.avg = den ? num / den : 0;
+    results.push(st);
+  }
+  bad.forEach(c => results.push({ bad: true, code: c, name: '(unreadable)', period: 0 }));
+  results.sort((a,b) => (a.period||0)-(b.period||0) || String(a.name).localeCompare(String(b.name)));
   draw();
 }
+function detailHTML(r){
+  const out = [];
+  if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join(''));
+  if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
+  if (r.d) out.push(`<div><b>CAD practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min)</span><ol>${r.d.items.map(x=>`<li>Level ${x.lv} drawing: rubric <b>${x.x}</b>/4 → shows level ${FX.cadDemo(x.lv,x.x)}</li>`).join('')}</ol></div>`);
+  return out.join('');
+}
 function draw(){
-  $('count').textContent = results.length ? results.length + ' code' + (results.length>1?'s':'') + ' found' : 'No codes found';
+  const n = results.filter(r=>!r.bad).length;
+  $('count').textContent = n ? n + ' student' + (n>1?'s':'') : 'No codes found';
   if (!results.length) { $('rows').innerHTML = '<tr><td colspan="10" class="muted">No codes yet.</td></tr>'; return; }
   $('rows').innerHTML = results.map((r,i) => {
     if (r.bad) return `<tr class="flag"><td colspan="10">${esc(r.code.slice(0,40))}… <span class="badge bad">Unreadable</span></td></tr>`;
-    const serious = !r.valid || r.flags.some(f => /codes for this name/.test(f));
-    const sc = r.parts.map(p => `<td class="n">${p.score.toFixed(1)}</td>`).join('');
-    const flags = r.flags.length ? r.flags.map(f=>`<span class="badge ${/changed|codes for/.test(f)?'bad':''}">${esc(f)}</span>`).join('') : '<span class="badge good">OK</span>';
-    const det = r.parts.map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join('');
-    return `<tr class="main ${serious?'flag':''}" data-i="${i}"><td><b>${esc(r.name)}</b></td><td>${r.period}</td><td>${r.start.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${r.minutes}</td>${sc}<td class="n">${r.avg.toFixed(2)}</td><td class="n">${Math.round(r.avg/4*100)}%</td><td>${flags}</td></tr>
-      <tr class="detail hidden" id="d${i}"><td colspan="10"><div style="display:grid;gap:10px">${det}</div></td></tr>`;
+    const serious = r.flags.some(f => f.bad);
+    const sc = COLS.map(([k]) => `<td class="n">${r.sc[k]!=null ? r.sc[k].toFixed(1) : '<span class="muted">—</span>'}</td>`).join('');
+    const flags = r.flags.length ? r.flags.map(f=>`<span class="badge ${f.bad?'bad':''}">${esc(f.t)}</span>`).join('') : '<span class="badge good">OK</span>';
+    return `<tr class="main ${serious?'flag':''}" data-i="${i}"><td><b>${esc(r.name)}</b></td><td>${r.period}</td>${sc}<td class="n">${r.avg.toFixed(2)}</td><td class="n">${Math.round(r.avg/4*100)}%</td><td>${flags}</td></tr>
+      <tr class="detail hidden" id="d${i}"><td colspan="10"><div style="display:grid;gap:10px">${detailHTML(r)}</div></td></tr>`;
   }).join('');
   document.querySelectorAll('tr.main').forEach(tr => tr.onclick = () => $('d'+tr.dataset.i).classList.toggle('hidden'));
 }
 function csv(){
   if (!results.length) return;
   const q = v => '"' + String(v).replace(/"/g,'""') + '"';
-  const head = ['Last name','First name','Period','Started','Minutes','Gears','SolidWorks','Electricity','Average (0-4)','Percent','Flags','Code'];
+  const head = ['Last name','First name','Period',...COLS.map(c=>c[1]),'Final (0-4)','Percent','Flags'];
   const lines = [head.map(q).join(',')];
   results.filter(r=>!r.bad).forEach(r => {
     const [last, first] = r.name.split(', ');
-    lines.push([last, first||'', r.period, r.start.toLocaleString(), r.minutes, ...r.parts.map(p=>p.score.toFixed(1)), r.avg.toFixed(2), Math.round(r.avg/4*100), r.flags.join('; '), r.code].map(q).join(','));
+    lines.push([last, first||'', r.period, ...COLS.map(([k])=>r.sc[k]!=null?r.sc[k].toFixed(1):''), r.avg.toFixed(2), Math.round(r.avg/4*100), r.flags.map(f=>f.t).join('; ')].map(q).join(','));
   });
   const blob = new Blob([lines.join('\r\n')], {type:'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'final-exam-scores-' + FX.today() + '.csv'; a.click();

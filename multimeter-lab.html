@@ -97,6 +97,16 @@ details summary{cursor:pointer;font-weight:700}
 .fsum{font-size:14px;margin:0;padding-left:18px}
 @media (max-width:980px){ .app{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'board' 'meter' 'tools'} .meterpanel{position:static} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+
+/* ---- final exam practical mode (?exam=1) ---- */
+.xov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.xov[hidden]{display:none}
+.xbox{background:var(--panel);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px;border:2px solid var(--line)}
+.xbox h2{margin:0}.xbox label{display:grid;gap:4px;font-weight:700}
+.xbox input,.xbox select{box-sizing:border-box;min-width:0;font:inherit;padding:9px 10px;border-radius:9px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.xbox .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:520px){.xbox .two{grid-template-columns:1fr}}
+.xcode{font:700 15px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:2px dashed var(--accent);border-radius:10px;padding:12px;word-break:break-all;user-select:all}
+.xerr{color:var(--bad);font-weight:700;min-height:1.2em}
 </style>
 </head>
 <body>
@@ -107,6 +117,7 @@ details summary{cursor:pointer;font-weight:700}
       <p>Measure voltage, current, and resistance on a virtual trainer board, then find the hidden fault. <a href="index.html">← All class pages</a></p>
     </div>
     <span id="scenarioTag" class="btn small" hidden></span>
+    <span id="examTag" class="btn small primary" hidden></span>
   </header>
 
   <section class="view" aria-label="Trainer board">
@@ -195,6 +206,9 @@ details summary{cursor:pointer;font-weight:700}
   </section>
 </div>
 
+<div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
+<script src="final-exam/bank.js?v=2"></script>
+<script src="final-exam/core.js?v=2"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -611,6 +625,7 @@ function faults(c){
 }
 function fillAnswerLists(){ $('ansLoc').innerHTML='<option value="">Choose…</option>'+LOCS.map(([k,n])=>`<option value="${k}">${n}</option>`).join(''); $('ansType').innerHTML='<option value="">Choose…</option>'+TYPES.map(([k,n])=>`<option value="${k}">${n}</option>`).join(''); }
 function diagIntro(){
+  if(EXAM) return examIntro();
   const n=faults(cfg).length;
   const can=cfg.check||practice;
   $('diagIntro').innerHTML=(scenarioCode?`Scenario <b>${scenarioCode}</b>. `:'')+(cfg.count||practice?`There ${n===1?'is <b>1</b> problem':'are <b>'+n+'</b> problems'} hidden on this board. `:'')+(can?'When you think you found one, pick where it is and what kind it is.':'Your teacher will check your answer. Write your diagnosis on your worksheet.');
@@ -707,10 +722,116 @@ $('revealBtn').onclick=()=>{ const F=faults(cfg); if(scenarioCode&&!practice){ $
 $('loadCode').onclick=()=>{ const c=decode($('codeIn').value); if(!c){ $('reveal').hidden=false; $('reveal').textContent='That code didn\'t work. Check it and try again.'; return; } loadScenario(c,$('codeIn').value.trim()); };
 function loadScenario(c,code){ cfg=c; scenarioCode=code; practice=false; studentMode=true; resetBulbs(); run.ptcTrip=false; $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('scenarioTag').hidden=false; $('scenarioTag').textContent='Scenario '+code; $('reveal').hidden=true; $('ansMsg').hidden=true; diagIntro(); flash('Scenario loaded. Something on this board is broken. Find it!'); update(); }
 
+
+// ---------- final exam practical mode (?exam=1) ----------
+// Five rounds, one hidden fault each. Right diagnosis -> next fault one level harder; wrong -> one easier.
+// The result is a signed CK- code the student turns in; Mr. Brown pastes it into final-exam-results.html.
+const EXAM=new URLSearchParams(location.search).has('exam')&&!!window.FX;
+const XROUNDS=5, XKEY='pe-circuit-final-v1', XATT='pe-circuit-final-attempts';
+const XPIN='631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
+const XPOOL={
+ 1:[c=>{c.bulb.L1='blown'},c=>{c.bulb.L2='blown'},c=>{c.bulb.L3='blown'},c=>{c.bulb.L4='blown'},c=>{c.sw.S2='open'},c=>{c.sw.S3='open'}],
+ 2:[c=>{c.seg.w67=-1},c=>{c.seg.w1112=-1},c=>{c.seg.sock1=-1},c=>{c.seg.sock3=-1},c=>{c.seg.bat=-1},c=>{c.sw.S2='closed'},c=>{c.sw.S3='closed'}],
+ 3:[c=>{c.bulb.L2='short'},c=>{c.bulb.L1='short'},c=>{c.bulb.L4='12v'},c=>{c.bulb.L3='12v'},c=>{c.Rint=10}],
+ 4:[c=>{c.seg.w78=47},c=>{c.seg.sock3=22},c=>{c.seg.sock1=15},c=>{c.seg.w1112=33},c=>{c.V=4.6;c.Rint=3},c=>{c.seg.w67=27}]
+};
+let X=null;
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xpack(o){ const s=unescape(encodeURIComponent(JSON.stringify(o))); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return btoa(t); }
+function xunpack(b){ const s=atob(b); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return JSON.parse(decodeURIComponent(escape(t))); }
+function xsave(){ try{ localStorage.setItem(XKEY,xpack(X)); }catch(e){} }
+function xload(){ try{ const v=localStorage.getItem(XKEY); return v?xunpack(v):null; }catch(e){ return null; } }
+function xov(html){ $('xbox').innerHTML=html; $('xov').hidden=!html; }
+function examIntro(){
+  if(!X||X.stage!=='round'){ $('diagIntro').textContent=''; return; }
+  $('diagIntro').innerHTML=`<b>Final practical, fault ${X.items.length+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
+  $('checkBtn').disabled=false; $('ansLoc').disabled=false; $('ansType').disabled=false; $('tries').textContent='';
+}
+function examSetupBoard(){
+  const it=X.cur; cfg=DEF(); XPOOL[it.lv][it.x](cfg); cfg.check=false; cfg.count=true;
+  resetBulbs(); for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
+  run.ptcTrip=false; run.fuse=true; run.probe={r:'TP1',b:'COM'}; run.sel='r';
+  logRows=[]; renderLog(); $('ansLoc').value=''; $('ansType').value=''; $('ansMsg').hidden=true;
+  $('examTag').hidden=false; $('examTag').textContent=`Final practical · Fault ${X.items.length+1} of ${XROUNDS} · ${X.name}`;
+  examIntro(); showTab('diag'); update();
+}
+function examPick(){
+  const lv=FX.nextLevel(X.items,FX.CIRCUIT_GUESS);
+  const used=new Set(X.items.filter(i=>i.lv===lv).map(i=>i.x));
+  const r=FX.rng((X.seed+X.items.length*7919)>>>0);
+  let opts=XPOOL[lv].map((_,i)=>i).filter(i=>!used.has(i)); if(!opts.length) opts=XPOOL[lv].map((_,i)=>i);
+  X.cur={lv,x:r.pick(opts)};
+}
+function examStart(){
+  const v=id=>($(id)?.value||'').trim(), err=$('xerr');
+  const first=v('xfirst'), last=v('xlast'), period=v('xper');
+  if(!first||!last) return err.textContent='Type your first and last name.';
+  if(!period) return err.textContent='Choose your class period.';
+  if(v('xcode')!==FX.startCode(FX.today())) return err.textContent='That start code is not right. Ask Mr. Brown.';
+  let attempt=1; try{ attempt=(+localStorage.getItem(XATT)||0)+1; localStorage.setItem(XATT,attempt); }catch(e){}
+  X={stage:'round',name:last+', '+first,period:+period,start:Date.now(),leaves:0,attempt,seed:FX.hash32(first+last+Date.now()+Math.random()),items:[],cur:null};
+  examPick(); xsave(); xov(''); examSetupBoard();
+}
+function examStartScreen(){
+  xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final</span>
+  <h2>Circuit Practical</h2>
+  <p>You will troubleshoot <b>${XROUNDS}</b> boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>
+  <p class="note">You get one answer per fault, with no hints. Stay on this page: leaving it is counted.</p>
+  <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
+  <div class="two"><label>Class period<select id="xper"><option value="">Choose…</option>${[1,2,3,4,5,6,7,8].map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label><label>Start code<input id="xcode" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
+  <p class="xerr" id="xerr"></p><div><button class="btn primary" id="xgo" type="button">Start the practical</button></div>`);
+  $('xgo').onclick=examStart;
+}
+function examSubmit(){
+  const loc=$('ansLoc').value, type=$('ansType').value, box=$('ansMsg'); box.hidden=false;
+  if(!loc||!type){ box.className='msg mid'; box.textContent='Pick both where it is and what kind of problem it is.'; return; }
+  const ln=LOCS.find(l=>l[0]===loc)[1], tn=TYPES.find(t=>t[0]===type)[1];
+  box.className='msg mid'; box.innerHTML=`Lock in <b>${xesc(ln)}</b>: <b>${xesc(tn)}</b>? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep measuring</button>`;
+  $('xno').onclick=()=>{ box.hidden=true; };
+  $('xyes').onclick=()=>{
+    const ok=faults(cfg).some(f=>f.type===type&&(f.loc===loc||(type==='short'&&near(f.loc,loc))));
+    X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null;
+    if(X.items.length>=XROUNDS){ examFinish(); return; }
+    examPick(); xsave();
+    xov(`<h2>Fault ${X.items.length} locked in.</h2><p>Next: fault ${X.items.length+1} of ${XROUNDS}. The board will be reset with a new hidden problem.</p><div><button class="btn primary" id="xnext" type="button">Next board</button></div>`);
+    $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
+  };
+}
+function examFinish(){
+  X.stage='done'; X.end=Date.now(); X.score=FX.score(X.items,FX.CIRCUIT_GUESS);
+  X.code=FX.encodePractical({kind:1,name:X.name,period:X.period,start:X.start,end:X.end,leaves:X.leaves,attempt:X.attempt,score:X.score,items:X.items});
+  xsave(); examDone();
+}
+function examDone(){
+  $('examTag').hidden=false; $('examTag').textContent='Final practical · finished · '+X.name;
+  xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Circuit Practical · Finished</span>
+  <h2>Nice work, ${xesc(X.name.split(', ')[1]||X.name)}.</h2>
+  <p>Copy this whole code and turn it in where Mr. Brown tells you. A changed code won't work.</p>
+  <div class="xcode" id="xcodeOut">${X.code}</div>
+  <div class="row"><button class="btn primary" id="xcopy" type="button">Copy code</button><span class="note" id="xcopied"></span></div>
+  <details><summary class="note">Teacher: reset this computer</summary><div class="rows" style="margin-top:8px"><label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label><div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
+  $('xcopy').onclick=()=>copyText(X.code,$('xcopied'));
+  $('xreset').onclick=async()=>{ let h=''; try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fx-teacher|'+$('xpin').value.trim())); h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
+    if(h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
+}
+function examInit(){
+  $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('practiceBox').hidden=true; $('scenarioTag').hidden=true;
+  $('checkBtn').textContent='Submit diagnosis'; $('checkBtn').onclick=examSubmit;
+  history.pushState({x:1},'',location.href);
+  addEventListener('popstate',()=>{ history.pushState({x:1},'',location.href); if(X&&X.stage==='round'){ flash('Going back is turned off during the final.',true); update(); } });
+  addEventListener('beforeunload',e=>{ if(X&&X.stage==='round'){ e.preventDefault(); e.returnValue=''; } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&X&&X.stage==='round'){ X.leaves++; xsave(); } });
+  X=xload();
+  if(!X) examStartScreen();
+  else if(X.stage==='done') examDone();
+  else { if(!X.cur) examPick(); examSetupBoard(); }
+}
+
 // ---------- boot ----------
 drawStatic(); buildMeter(); buildTeacher(); fillAnswerLists(); resetBulbs();
 const q=new URLSearchParams(location.search).get('s');
-if(q){ const c=decode(q); if(c){ teacherChanged(); loadScenario(c,q); showTab('diag'); } else { teacherChanged(); flash('That scenario link is broken. Ask your teacher for the code.',true); } }
+if(EXAM){ teacherChanged(); examInit(); }
+else if(q){ const c=decode(q); if(c){ teacherChanged(); loadScenario(c,q); showTab('diag'); } else { teacherChanged(); flash('That scenario link is broken. Ask your teacher for the code.',true); } }
 else teacherChanged();
 update(); setInterval(tick,250);
 })();
