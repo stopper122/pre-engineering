@@ -70,11 +70,13 @@
     return BANK;
   }
   // Build the question a student sees: item + seed -> text, svg, shuffled choices, correct index
+  // seed for question k of part p, made from the attempt's seed (so a result code can rebuild it)
+  function qseed(seed, p, k) { return (hash32(seed + '|' + p + '|' + k) % 2147483646) + 1; }
   function render(item, seed) {
     const r = rng(seed);
     const m = item.make(r);
     const choices = r.shuffle([m.ans].concat(m.wrong.slice(0, 3)));
-    return { q: m.q, svg: m.svg || '', choices, correct: choices.indexOf(m.ans), csvg: m.csvg ? choices.map(c => m.csvg[c] || '') : null };
+    return { q: m.q, svg: m.svg || '', choices, correct: choices.indexOf(m.ans), csvg: m.csvg ? choices.map(c => m.csvg[c] || '') : null, why: m.why || '' };
   }
   function pickItem(part, lv, used, r) {
     const B = loadBank();
@@ -109,9 +111,10 @@
     put32(Math.max(0, Math.round(st.start / 60000 - EPOCH)));
     by.push(Math.min(255, Math.round((st.end - st.start) / 60000)));
     by.push(st.period & 255, Math.min(255, st.leaves), Math.min(255, st.attempt));
+    if (B.version >= 2) put32(st.seed >>> 0); // lets the teacher page rebuild each exact question
     for (const p of st.parts) {
       by.push(Math.round(score(p.resp) * 10), p.resp.length);
-      for (const r of p.resp) by.push(B.byId[r.id].pidx & 127 | (r.ok ? 128 : 0));
+      for (const r of p.resp) { by.push(B.byId[r.id].pidx & 127 | (r.ok ? 128 : 0)); if (B.version >= 2) by.push((r.a == null ? 255 : r.a) & 255); }
     }
     by.push(name.length, ...name);
     const h = hash32(B.secret + by.join(','));
@@ -130,19 +133,26 @@
     const mins = ((g() << 24) | (g() << 16) | (g() << 8) | g()) >>> 0;
     out.start = new Date((mins + EPOCH) * 60000);
     out.minutes = g(); out.period = g(); out.leaves = g(); out.attempt = g();
+    const v2 = out.version >= 2;
+    if (v2) out.seed = ((g() << 24) | (g() << 16) | (g() << 8) | g()) >>> 0;
     out.parts = [];
-    for (const P of PARTS) {
+    PARTS.forEach((P, pi) => {
       const sc = g() / 10, n = g(), resp = [];
-      for (let k = 0; k < n; k++) { const b = g(); const it = B.items.filter(x => x.part === P.key)[b & 127]; resp.push({ ok: !!(b & 128), id: it ? it.id : '?', lv: it ? it.lv : 0, topic: it ? it.topic : '?' }); }
+      for (let k = 0; k < n; k++) {
+        const b = g(), a = v2 ? g() : null; const it = B.items.filter(x => x.part === P.key)[b & 127];
+        const r = { ok: !!(b & 128), id: it ? it.id : '?', lv: it ? it.lv : 0, topic: it ? it.topic : '?' };
+        if (v2) { r.a = a === 255 ? null : a; r.seed = qseed(out.seed, pi, k); }
+        resp.push(r);
+      }
       out.parts.push({ key: P.key, name: P.name, score: sc, resp });
-    }
+    });
     const nl = g(); const nb = by.slice(i, i + nl); i += nl;
     out.name = new TextDecoder().decode(new Uint8Array(nb));
     const body = by.slice(0, i);
     const h = hash32(B.secret + body.join(','));
     const chk = [(h >>> 16) & 255, (h >>> 8) & 255, h & 255];
     if (by.length < i + 3 || chk.some((c, k) => c !== by[i + k])) out.valid = false;
-    if (out.version !== B.version) out.valid = false;
+    if (out.version > B.version || out.version < 1) out.valid = false;
     // re-check each part score from its answers
     out.parts.forEach(p => { if (Math.abs(score(p.resp) - p.score) > 0.051) out.valid = false; });
     out.ok = true;
@@ -197,5 +207,5 @@
   function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
   function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  G.FX = { PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

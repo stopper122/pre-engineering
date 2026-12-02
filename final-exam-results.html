@@ -11,13 +11,13 @@
 <style>
 :root{
   --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
-  --accent:#c4501a; --accent-soft:#fbe8dd; --ok:#2f7d3b; --warn:#b33825; --warn-soft:#fde4df;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --ok:#2f7d3b; --warn:#b33825; --warn-soft:#fde4df; --gear:#fbe8dd; --gear2:#efe6da; --paper:#ffffff;
   --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
   --body:"Lexend","Verdana",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
-  --accent:#ff9a5c; --accent-soft:#3a2518; --ok:#7fd08a; --warn:#ff8a7a; --warn-soft:#3d1f1a; color-scheme:dark }}
+  --accent:#ff9a5c; --accent-soft:#3a2518; --ok:#7fd08a; --warn:#ff8a7a; --warn-soft:#3d1f1a; --gear:#3a2518; --gear2:#2a241e; --paper:#1f1b17; color-scheme:dark }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.55}
 .wrap{max-width:1100px;margin:0 auto;padding:28px 16px 64px;display:grid;gap:20px}
@@ -46,11 +46,27 @@ tr.flag td{background:var(--warn-soft)}
 .bad{color:var(--warn)} .good{color:var(--ok)}
 .detail td{background:var(--bg)}
 .detail ol{margin:0;padding-left:1.4em;columns:3 260px;column-gap:24px;font-size:.85rem}
+.detail ol:has(details.rv){columns:auto;font-size:.95rem}
+.detail ol:has(details.rv) li{margin-bottom:4px}
 .detail li{break-inside:avoid}
 .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;font-size:.88rem}
 .levels div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .levels b{color:var(--accent);font-family:var(--display);font-size:1.2rem}
 .hidden{display:none!important}
+.rv summary{cursor:pointer}
+.rv .rvbody{display:grid;gap:8px;margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:720px}
+.rv .fig{display:flex;justify-content:center}.rv .fig svg{width:100%;height:auto;max-width:520px;font-family:var(--body)}
+.rv .ch{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.rv .ch.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.rv .ch.wrongpick{border-color:var(--warn);background:var(--warn-soft)}
+.rv .ch .tag{font-size:.8rem;font-weight:700}
+.rv .cfig svg{width:100%;max-width:260px;height:auto;display:block}
+.rv .why{border-left:4px solid var(--accent);padding:6px 10px;background:var(--accent-soft);border-radius:4px}
+.fxcw,.fxccw{transform-box:view-box;animation:fxspin 3s linear infinite}.fxccw{animation-direction:reverse}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+.fxdrive{animation:fxdrive 4s ease-in infinite}@keyframes fxdrive{0%,10%{transform:translateX(0)}80%,100%{transform:translateX(400px)}}
+.fxrock{animation:fxrock 2.4s ease-in-out infinite}@keyframes fxrock{0%,100%{transform:rotate(0)}50%{transform:rotate(28deg)}}
+@media (prefers-reduced-motion: reduce){.fxcw,.fxccw,.fxdrive,.fxrock{animation:none}}
 </style>
 </head>
 <body>
@@ -113,8 +129,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=6"></script>
-<script src="final-exam/core.js?v=6"></script>
+<script src="final-exam/bank.js?v=7"></script>
+<script src="final-exam/core.js?v=7"></script>
 <script>
 (function(){
 'use strict';
@@ -198,9 +214,22 @@ function readCodes(){
   results.sort((a,b) => (a.period||0)-(b.period||0) || String(a.name).localeCompare(String(b.name)));
   draw();
 }
+// One written question: summary line, and (for newer codes) the exact question, the student's pick, the right answer, and why.
+function review(x){
+  const head = `<span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span>`;
+  if (x.seed == null) return head;
+  const it = FX.loadBank().byId[x.id]; if (!it) return head;
+  const Q = FX.render(it, x.seed);
+  const ch = Q.choices.map((c,i) => {
+    const right = i === Q.correct, pick = i === x.a;
+    const tag = right && pick ? '<span class="tag good">Student’s answer ✓</span>' : right ? '<span class="tag good">Correct answer</span>' : pick ? '<span class="tag bad">Student’s answer ✗</span>' : '';
+    return `<div class="ch ${right?'right':''} ${pick&&!right?'wrongpick':''}"><b>${'ABCD'[i]}</b><span>${c}${Q.csvg && Q.csvg[i] ? `<span class="cfig">${Q.csvg[i]}</span>` : ''}</span>${tag}</div>`;
+  }).join('');
+  return `<details class="rv"${x.ok?'':' open'}><summary>${head}</summary><div class="rvbody"><div>${Q.q}</div>${Q.svg?`<div class="fig">${Q.svg}</div>`:''}${ch}${Q.why?`<div class="why"><b>Why:</b> ${Q.why}</div>`:''}</div></details>`;
+}
 function detailHTML(r){
   const out = [];
-  if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.filter(p => p.resp.length).map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join(''));
+  if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.filter(p => p.resp.length).map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li>${review(x)}</li>`).join('')}</ol></div>`).join('') + (r.w.seed == null ? '<p class="muted small">This code was made before answer review was added, so only right/wrong is shown. Retake to see full questions.</p>' : ''));
   if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
   if (r.d) out.push(`<div><b>CAD practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min)</span><ol>${r.d.items.map(x=>`<li>Level ${x.lv} drawing: rubric <b>${x.x}</b>/4 → shows level ${FX.cadDemo(x.lv,x.x)}</li>`).join('')}</ol></div>`);
   return out.join('');

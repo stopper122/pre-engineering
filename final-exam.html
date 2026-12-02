@@ -110,8 +110,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
   <div class="hist" id="chist"></div>
 </section>
 
-<script src="final-exam/bank.js?v=6"></script>
-<script src="final-exam/core.js?v=6"></script>
+<script src="final-exam/bank.js?v=7"></script>
+<script src="final-exam/core.js?v=7"></script>
 <script>
 (function(){
 'use strict';
@@ -228,7 +228,7 @@ function nextQuestion(){
   const r = FX.rng((S.seed + S.part*7919 + p.resp.length*104729) >>> 0);
   const lv = FX.nextLevel(p.resp);
   const it = FX.pickItem(p.key, lv, used, r);
-  S.cur = { id: it.id, seed: r.int(1, 2147483646) };
+  S.cur = { id: it.id, seed: FX.qseed(S.seed, S.part, p.resp.length) };
 }
 
 let picked = -1;
