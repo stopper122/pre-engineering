@@ -113,8 +113,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=4"></script>
-<script src="final-exam/core.js?v=4"></script>
+<script src="final-exam/bank.js?v=5"></script>
+<script src="final-exam/core.js?v=5"></script>
 <script>
 (function(){
 'use strict';
@@ -146,7 +146,9 @@ if (unlocked) showCode();
 
 let results = [];
 // How each part counts toward the final score (any part a student has no code for is left out and flagged).
-const WEIGHTS = { g: 4, s: 4, e: 4, ck: 9, cd: 9 }; // written 40% (13.3% each), practicals 60% (30% each)
+const GEARS_ONLY = true; // PROTOTYPE: the written exam is Gears only right now (NUM_PARTS = 1 in final-exam.html)
+const WEIGHTS = GEARS_ONLY ? { g: 12, s: 0, e: 0, ck: 9, cd: 9 }  // written (gears) 40%, practicals 60%
+                           : { g: 4, s: 4, e: 4, ck: 9, cd: 9 }; // written 40% (13.3% each), practicals 60% (30% each)
 const COLS = [['g','Gears'],['s','SolidWorks'],['e','Electricity'],['ck','Circuit practical'],['cd','CAD practical']];
 const CK_LABELS = {
   1: ['Blown bulb L1','Blown bulb L2','Blown bulb L3','Blown bulb L4','S2 won\'t turn on','S3 won\'t turn on'],
@@ -182,7 +184,7 @@ function readCodes(){
       if (x.leaves) st.flags.push({ t: lab + ': left page ' + x.leaves + '×' });
       if (x.attempt > 1) st.flags.push({ t: lab + ': attempt #' + x.attempt });
     }
-    if (st.w) st.w.parts.forEach(p => sc[p.key] = p.score);
+    if (st.w) st.w.parts.forEach(p => { if (p.resp.length) sc[p.key] = p.score; }); // parts not on the exam (gears-only prototype) are skipped
     if (st.c) sc.ck = st.c.score;
     if (st.d) sc.cd = st.d.score;
     st.sc = sc;
@@ -198,7 +200,7 @@ function readCodes(){
 }
 function detailHTML(r){
   const out = [];
-  if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join(''));
+  if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.filter(p => p.resp.length).map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc(x.topic)} <span class="muted">(${x.id})</span></li>`).join('')}</ol></div>`).join(''));
   if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
   if (r.d) out.push(`<div><b>CAD practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min)</span><ol>${r.d.items.map(x=>`<li>Level ${x.lv} drawing: rubric <b>${x.x}</b>/4 → shows level ${FX.cadDemo(x.lv,x.x)}</li>`).join('')}</ol></div>`);
   return out.join('');
