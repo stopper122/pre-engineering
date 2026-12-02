@@ -50,6 +50,15 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 .qtext b{font-weight:700}
 .fig{display:flex;justify-content:center;color:var(--ink)}
 .fig svg{width:100%;height:auto}
+.fig svg{font-family:var(--body)}
+.fxcw,.fxccw{transform-box:view-box;animation:fxspin 3s linear infinite}
+.fxccw{animation-direction:reverse}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+.fxdrive{animation:fxdrive 4s ease-in infinite}
+@keyframes fxdrive{0%,10%{transform:translateX(0)}80%,100%{transform:translateX(400px)}}
+.fxrock{animation:fxrock 2.4s ease-in-out infinite}
+@keyframes fxrock{0%,100%{transform:rotate(0)}50%{transform:rotate(28deg)}}
+@media (prefers-reduced-motion: reduce){.fxcw,.fxccw,.fxdrive,.fxrock{animation:none}}
 .choices{display:grid;gap:10px}
 .choice{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font:500 1rem/1.45 var(--body)}
 .choice .ltr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700}
@@ -74,8 +83,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 </main>
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="final-exam/bank.js?v=2"></script>
-<script src="final-exam/core.js?v=2"></script>
+<script src="final-exam/bank.js?v=3"></script>
+<script src="final-exam/core.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -148,7 +157,7 @@ function renderStart(){
       <label>Class period<select id="period"><option value="">Choose…</option>${PERIODS.map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label>
       ${REQUIRE_START_CODE ? '<label>Start code (from the board)<input id="scode" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '<span></span>'}
     </div>
-    <label class="check"><input type="checkbox" id="honor"> I will do my own work, without notes, websites, AI, or help from anyone.</label>
+    <label class="check"><input type="checkbox" id="honor"> I will do my own work. I may use my own class notes, but no websites, AI, or help from anyone.</label>
     <p class="err" id="err"></p>
     <div><button id="go">Start the final</button></div>
   </section>`;
