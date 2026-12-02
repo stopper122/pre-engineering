@@ -103,7 +103,7 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 <button class="calcbtn hidden" id="calcbtn" aria-expanded="false" aria-controls="calc">Calculator</button>
 <section class="calc hidden" id="calc" aria-label="Calculator">
   <div class="ctop"><b>Calculator</b><button class="secondary" id="calcx" style="padding:4px 12px;font-size:.9rem">Close</button></div>
-  <input id="cin" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Type or tap, then =" aria-label="Calculation">
+  <input id="cin" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Type, use the number pad, or tap" aria-label="Calculation">
   <div class="cres" id="cres" aria-live="polite"></div>
   <div class="keys" id="ckeys"></div>
   <div class="ctop"><span class="muted small">History (★ keeps one at the top; tap one to reuse it)</span></div>
@@ -346,6 +346,23 @@ document.getElementById('ckeys').onclick = e => {
   cin.value += k === 'x²' ? '²' : k === '√' ? '√(' : k;
 };
 cin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calcDo(); } });
+// Keyboard and number pad work whenever the calculator is open, even if the typing box is not selected.
+document.addEventListener('keydown', e => {
+  if (cbox.classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey) return;
+  // number pad digits work even with Num Lock off
+  const pad = /^Numpad\d$/.test(e.code) ? e.code.slice(6) : e.code === 'NumpadDecimal' ? '.' : null;
+  const k = pad || e.key;
+  if (e.target === cin) {
+    if (pad && e.key !== pad) { e.preventDefault(); cin.value += pad; }
+    else if (k === 'Escape') { cin.value = ''; cres.textContent = ''; }
+    return;
+  }
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (/^[0-9.+\-*/()%^]$/.test(k)) { e.preventDefault(); cin.value += k; cin.focus(); }
+  else if ((k === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')) || k === '=') { e.preventDefault(); calcDo(); }
+  else if (k === 'Backspace') { e.preventDefault(); cin.value = cin.value.slice(0, -1); }
+  else if (k === 'Escape' || k === 'Delete') { cin.value = ''; cres.textContent = ''; }
+});
 document.getElementById('chist').onclick = e => {
   const t = e.target.closest('[data-star],[data-use]'); if (!t) return;
   if (t.dataset.star) { const x = S.calc[+t.dataset.star]; x.star = !x.star; save(); calcHist(); }
