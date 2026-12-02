@@ -51,6 +51,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 .fig{display:flex;justify-content:center;color:var(--ink)}
 .fig svg{width:100%;height:auto}
 .fig svg{font-family:var(--body)}
+.cfig{display:block;max-width:300px;margin-top:6px;color:var(--ink)}
+.cfig svg{width:100%;height:auto;font-family:var(--body)}
 .fxcw,.fxccw{transform-box:view-box;animation:fxspin 3s linear infinite}
 .fxccw{animation-direction:reverse}
 @keyframes fxspin{to{transform:rotate(360deg)}}
@@ -83,8 +85,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 </main>
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="final-exam/bank.js?v=3"></script>
-<script src="final-exam/core.js?v=3"></script>
+<script src="final-exam/bank.js?v=4"></script>
+<script src="final-exam/core.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -217,7 +219,7 @@ function renderQ(){
     <p class="qtext">${Q.q}</p>
     ${Q.svg ? `<div class="fig">${Q.svg}</div>` : ''}
     <div class="choices" role="radiogroup">
-      ${Q.choices.map((c,i)=>`<button class="choice" role="radio" aria-checked="false" data-i="${i}"><span class="ltr">${'ABCD'[i]}</span><span>${c}</span></button>`).join('')}
+      ${Q.choices.map((c,i)=>`<button class="choice" role="radio" aria-checked="false" data-i="${i}"><span class="ltr">${'ABCD'[i]}</span><span>${c}${Q.csvg && Q.csvg[i] ? `<span class="cfig">${Q.csvg[i]}</span>` : ''}</span></button>`).join('')}
     </div>
     <div class="actions"><span class="muted small">${esc(S.name)}</span><button id="lock" disabled>Lock in answer</button></div>
   </section>`;

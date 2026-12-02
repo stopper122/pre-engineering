@@ -74,7 +74,7 @@
     const r = rng(seed);
     const m = item.make(r);
     const choices = r.shuffle([m.ans].concat(m.wrong.slice(0, 3)));
-    return { q: m.q, svg: m.svg || '', choices, correct: choices.indexOf(m.ans) };
+    return { q: m.q, svg: m.svg || '', choices, correct: choices.indexOf(m.ans), csvg: m.csvg ? choices.map(c => m.csvg[c] || '') : null };
   }
   function pickItem(part, lv, used, r) {
     const B = loadBank();
