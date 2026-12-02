@@ -86,8 +86,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 <div class="toast hidden" id="toast" role="status"></div>
 
 
-<script src="final-exam/bank.js?v=10"></script>
-<script src="final-exam/core.js?v=10"></script>
+<script src="final-exam/bank.js?v=11"></script>
+<script src="final-exam/core.js?v=11"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script>
 (function(){
@@ -97,7 +97,7 @@ const QUESTIONS_PER_PART = 12;     // questions in each of the 3 parts
 const LOCKED = false;              // Testing mode while false: no start code, no PIN to reset. Set true to lock it down.
 const REQUIRE_START_CODE = LOCKED; // students need today's 4-digit code (shown on the results page)
 const SHOW_SCORES_TO_STUDENT = true;
-const NUM_PARTS = 1;              // PROTOTYPE: 1 = Gears only. Set to 3 for Gears + SolidWorks + Electricity.
+const NUM_PARTS = 2;              // PROTOTYPE: 2 = Gears + SolidWorks. Set to 3 to add Basic Electricity.
 const PERIODS = ['1','2','3','4','5','6','7','8'];
 const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 /* ========================================= */
@@ -141,7 +141,7 @@ function renderStart(){
   <header style="display:grid;gap:8px">
     <span class="eyebrow">Mr. Brown's Pre-Engineering</span>
     <h1>Final Exam</h1>
-    <p class="muted">${NUM_PARTS === 1 ? `Gears: ${QUESTIONS_PER_PART} questions.` : `Three parts: Gears, SolidWorks, and Basic Electricity. ${QUESTIONS_PER_PART} questions each.`}</p>
+    <p class="muted">${NUM_PARTS === 1 ? `Gears: ${QUESTIONS_PER_PART} questions.` : NUM_PARTS === 2 ? `Two parts: Gears, then SolidWorks. ${QUESTIONS_PER_PART} questions each.` : `Three parts: Gears, SolidWorks, and Basic Electricity. ${QUESTIONS_PER_PART} questions each.`}</p>
   </header>
   <section class="panel">
     <h2>How this exam works</h2>
