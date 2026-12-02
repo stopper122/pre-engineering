@@ -93,13 +93,13 @@ tr.flag td{background:var(--warn-soft)}
     <h2>Exam links for students</h2>
     <p class="small"><b>Written (FX code):</b> <a href="final-exam.html" style="color:var(--accent)">final-exam.html</a><br>
     <b>Circuit practical (CK code):</b> <a href="multimeter-lab.html?exam=1" style="color:var(--accent)">multimeter-lab.html?exam=1</a><br>
-    <b>CAD practical (CD code):</b> your Classroom CAD address with <code>?final=1</code> on the end.</p>
+    <b>SolidWorks practical (CD code):</b> your Classroom CAD address with <code>?final=1</code> on the end (2 parts, then up to 2 assemblies).</p>
     <p class="muted small">Testing mode: no passwords, start codes or PINs right now.</p>
   </section>
 
   <section class="panel">
     <h2>2. Paste result codes</h2>
-    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (CAD practical) are found automatically and combined by student name and period.</p>
+    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
     <textarea id="paste" placeholder="FX04001-…"></textarea>
     <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
   </section>
@@ -108,10 +108,10 @@ tr.flag td{background:var(--warn-soft)}
     <h2>3. Scores</h2>
     <p class="muted small">Click a row to see each question the student got, its level, and whether it was right. Rows in red need a look.</p>
     <div class="tablewrap"><table>
-      <thead><tr><th>Student</th><th>Per.</th><th>Gears</th><th>SolidWorks</th><th>Electricity</th><th>Circuit prac.</th><th>CAD prac.</th><th>Final</th><th>%</th><th>Flags</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="10" class="muted">No codes yet.</td></tr></tbody>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="rows"><tr><td colspan="20" class="muted">No codes yet.</td></tr></tbody>
     </table></div>
-    <p class="muted small">Final = written 40% (Gears, SolidWorks, Electricity at 13.3% each) + practical 60% (Circuit and CAD at 30% each). A missing part is left out and flagged. % = final ÷ 4.</p>
+    <p class="muted small" id="wnote"></p>
   </section>
 
   <section class="panel">
@@ -129,8 +129,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=11"></script>
-<script src="final-exam/core.js?v=11"></script>
+<script src="final-exam/bank.js?v=12"></script>
+<script src="final-exam/core.js?v=12"></script>
 <script>
 (function(){
 'use strict';
@@ -166,7 +166,11 @@ const WRITTEN_PARTS = 1; // Written exam is Gears only (NUM_PARTS = 1 in final-e
 const WEIGHTS = WRITTEN_PARTS === 1 ? { g: 12, s: 0, e: 0, ck: 9, cd: 9 }  // written 40%, practicals 60%
               : WRITTEN_PARTS === 2 ? { g: 6, s: 6, e: 0, ck: 9, cd: 9 }   // written 40% (20% each), practicals 60%
                                     : { g: 4, s: 4, e: 4, ck: 9, cd: 9 }; // written 40% (13.3% each), practicals 60% (30% each)
-const COLS = [['g','Gears'],['s','SolidWorks'],['e','Electricity'],['ck','Circuit practical'],['cd','CAD practical']];
+const ALLCOLS = [['g','Gears (written)'],['s','SolidWorks (written)'],['e','Electricity (written)'],['ck','Circuit practical'],['cd','SolidWorks practical']];
+const COLS = ALLCOLS.filter(([k]) => WEIGHTS[k] > 0); // only parts that count right now
+{ const tot = COLS.reduce((a,[k]) => a + WEIGHTS[k], 0);
+  document.getElementById('head').innerHTML = '<th>Student</th><th>Per.</th>' + COLS.map(([,n]) => `<th>${n}</th>`).join('') + '<th>Final</th><th>%</th><th>Flags</th>';
+  document.getElementById('wnote').textContent = 'Final = ' + COLS.map(([k,n]) => `${n} ${Math.round(WEIGHTS[k]/tot*1000)/10}%`).join(' + ') + '. The SolidWorks practical is the average of the best part level and the best assembly level. A missing part is left out and flagged. % = final ÷ 4.'; }
 const CK_LABELS = {
   1: ['Blown bulb L1','Blown bulb L2','Blown bulb L3','Blown bulb L4','S2 won\'t turn on','S3 won\'t turn on'],
   2: ['Open wire TP6–TP7','Open wire TP11–TP12','Open L1 socket','Open L3 socket','Open battery lead','S2 won\'t turn off','S3 won\'t turn off'],
@@ -194,8 +198,8 @@ function readCodes(){
   for (const st of Object.values(byKey)) {
     const sc = {};
     const one = (arr, label) => { if (arr.length > 1) st.flags.push({ t: arr.length + ' ' + label + ' codes', bad: true }); return arr[0] || null; };
-    st.w = one(st.fx, 'written'); st.c = one(st.ck, 'circuit'); st.d = one(st.cd, 'CAD');
-    for (const [lab, x] of [['Written', st.w], ['Circuit', st.c], ['CAD', st.d]]) {
+    st.w = one(st.fx, 'written'); st.c = one(st.ck, 'circuit'); st.d = one(st.cd, 'SolidWorks practical');
+    for (const [lab, x] of [['Written', st.w], ['Circuit', st.c], ['SolidWorks practical', st.d]]) {
       if (!x) continue;
       if (!x.valid) st.flags.push({ t: lab + ' code changed or damaged', bad: true });
       if (x.leaves) st.flags.push({ t: lab + ': left page ' + x.leaves + '×' });
@@ -206,7 +210,7 @@ function readCodes(){
     if (st.d) sc.cd = st.d.score;
     st.sc = sc;
     const missing = COLS.filter(([k]) => WEIGHTS[k] > 0 && sc[k] == null).map(c => c[1]);
-    if (missing.length && missing.length < 5) st.flags.push({ t: 'Missing: ' + missing.join(', ') });
+    if (missing.length && missing.length < COLS.length) st.flags.push({ t: 'Missing: ' + missing.join(', ') });
     let num = 0, den = 0; for (const [k] of COLS) if (sc[k] != null && WEIGHTS[k] > 0) { num += sc[k] * WEIGHTS[k]; den += WEIGHTS[k]; }
     st.avg = den ? num / den : 0;
     results.push(st);
@@ -232,20 +236,21 @@ function detailHTML(r){
   const out = [];
   if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.filter(p => p.resp.length).map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li>${review(x)}</li>`).join('')}</ol></div>`).join('') + (r.w.seed == null ? '<p class="muted small">This code was made before answer review was added, so only right/wrong is shown. Retake to see full questions.</p>' : ''));
   if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
-  if (r.d) out.push(`<div><b>CAD practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min)</span><ol>${r.d.items.map(x=>`<li>Level ${x.lv} drawing: rubric <b>${x.x}</b>/4 → shows level ${FX.cadDemo(x.lv,x.x)}</li>`).join('')}</ol></div>`);
+  if (r.d) { const cp = FX.cadParts(r.d.items);
+    out.push(`<div><b>SolidWorks practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min) · parts ${cp.parts.toFixed(1)}${cp.asm != null ? ' · assembly ' + cp.asm.toFixed(1) : ' · (older code: parts only)'}</span><ol>${r.d.items.map(x => (x.x & 8) && x.lv === 1 && (x.x & 7) === 0 && r.d.items.filter(y => y.x & 8).length === 1 ? '<li>Assembly round not reached → 0</li>' : `<li>${x.x & 8 ? 'Assembly' : 'Part drawing'} Level ${x.lv}: rubric <b>${x.x & 7}</b>/4 → shows level ${FX.cadDemo(x.lv, x.x & 7)}</li>`).join('')}</ol></div>`); }
   return out.join('');
 }
 function draw(){
   const n = results.filter(r=>!r.bad).length;
   $('count').textContent = n ? n + ' student' + (n>1?'s':'') : 'No codes found';
-  if (!results.length) { $('rows').innerHTML = '<tr><td colspan="10" class="muted">No codes yet.</td></tr>'; return; }
+  if (!results.length) { $('rows').innerHTML = '<tr><td colspan="20" class="muted">No codes yet.</td></tr>'; return; }
   $('rows').innerHTML = results.map((r,i) => {
-    if (r.bad) return `<tr class="flag"><td colspan="10">${esc(r.code.slice(0,40))}… <span class="badge bad">Unreadable</span></td></tr>`;
+    if (r.bad) return `<tr class="flag"><td colspan="20">${esc(r.code.slice(0,40))}… <span class="badge bad">Unreadable</span></td></tr>`;
     const serious = r.flags.some(f => f.bad);
     const sc = COLS.map(([k]) => `<td class="n">${r.sc[k]!=null ? r.sc[k].toFixed(1) : '<span class="muted">—</span>'}</td>`).join('');
     const flags = r.flags.length ? r.flags.map(f=>`<span class="badge ${f.bad?'bad':''}">${esc(f.t)}</span>`).join('') : '<span class="badge good">OK</span>';
     return `<tr class="main ${serious?'flag':''}" data-i="${i}"><td><b>${esc(r.name)}</b></td><td>${r.period}</td>${sc}<td class="n">${r.avg.toFixed(2)}</td><td class="n">${Math.round(r.avg/4*100)}%</td><td>${flags}</td></tr>
-      <tr class="detail hidden" id="d${i}"><td colspan="10"><div style="display:grid;gap:10px">${detailHTML(r)}</div></td></tr>`;
+      <tr class="detail hidden" id="d${i}"><td colspan="20"><div style="display:grid;gap:10px">${detailHTML(r)}</div></td></tr>`;
   }).join('');
   document.querySelectorAll('tr.main').forEach(tr => tr.onclick = () => $('d'+tr.dataset.i).classList.toggle('hidden'));
 }

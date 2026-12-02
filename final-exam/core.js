@@ -162,7 +162,7 @@
   /* ---------- practical result codes (circuit lab, Classroom CAD) ----------
      Same format is produced by Classroom CAD (src/finalcode.js there): keep the two in sync. */
   const PRAC_SECRET = 'pe-practical-2026-q7';
-  const PRAC_KINDS = { 1: 'Circuit practical', 2: 'CAD practical' };
+  const PRAC_KINDS = { 1: 'Circuit practical', 2: 'SolidWorks practical' };
   const CIRCUIT_GUESS = 0.05;
   // st: {kind, name, period, start, end, leaves, attempt, score (0-4), items:[{lv, ok, x}]}  x = 0-15 extra (fault # or rubric)
   function encodePractical(st) {
@@ -202,10 +202,14 @@
   // CAD practical: each drawing shows a level (1-4) and its rubric score (x, 0-4).
   // Rubric 4 at level L demonstrates L; 3 -> L-0.5; 2 -> L-1; 1 -> L-2 (never below 0). Score = best shown.
   function cadDemo(lv, r) { return Math.max(0, r >= 4 ? lv : r === 3 ? lv - 0.5 : r === 2 ? lv - 1 : r === 1 ? lv - 2 : 0); }
-  function cadScore(items) { return items.reduce((m, it) => Math.max(m, cadDemo(it.lv, it.x)), 0); }
+  // SolidWorks practical (Classroom CAD): parts x = rubric, assemblies x = 8 + rubric. Average of best part and best
+  // assembly level shown when there are assembly items; older codes are parts only. Keep in step with Classroom CAD.
+  const bestShown = list => list.reduce((m, it) => Math.max(m, cadDemo(it.lv, it.x & 7)), 0);
+  function cadScore(items) { const p = items.filter(it => !(it.x & 8)), a = items.filter(it => it.x & 8); return a.length ? Math.round((bestShown(p) + bestShown(a)) / 2 * 10) / 10 : bestShown(p); }
+  function cadParts(items) { return { parts: bestShown(items.filter(it => !(it.x & 8))), asm: items.some(it => it.x & 8) ? bestShown(items.filter(it => it.x & 8)) : null }; }
   // 4-digit start code for a given date (YYYY-MM-DD), changes daily
   function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
   function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

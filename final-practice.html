@@ -107,8 +107,8 @@ body{padding-bottom:90px}
 <body>
 <main class="wrap" id="app"><noscript><p>This page needs JavaScript turned on.</p></noscript></main>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="final-exam/bank.js?v=11"></script>
-<script src="final-exam/core.js?v=11"></script>
+<script src="final-exam/bank.js?v=12"></script>
+<script src="final-exam/core.js?v=12"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script>
 (function(){
@@ -117,8 +117,7 @@ body{padding-bottom:90px}
    Progress is saved only in this browser (localStorage). Nothing is sent anywhere. */
 const SECTIONS = [
   { key:'g', name:'Gears', on:true, blurb:'Gear ratios, speed and torque, gear trains, and EV gearing.' },
-  { key:'s', name:'SolidWorks', on:false, blurb:'Hands-on: model parts and assemblies.' },
-  { key:'e', name:'Basic Electricity', on:false, blurb:'Voltage, current, resistance, circuits, and the multimeter.' },
+    { key:'e', name:'Basic Electricity', on:false, blurb:'Voltage, current, resistance, circuits, and the multimeter.' },
 ];
 const SET_LEN = 12, STORE = 'pe-final-practice-v1';
 const app = document.getElementById('app');
@@ -207,7 +206,7 @@ function renderHome(){
     <h2>Hands-on practicals</h2>
     <div class="cards">
       <a class="card" href="multimeter-lab.html"><b>Circuit practice</b><span class="muted small">Multimeter Lab: find the fault on the trainer board. Use the Practice tab for random faults.</span></a>
-      <div class="card"><b>CAD practice</b><span class="muted small">Classroom CAD: open your usual Classroom CAD link and do the practice drawings. The final gives you a new drawing at your level.</span></div>
+      <div class="card"><b>SolidWorks practice</b><span class="muted small">Classroom CAD: open your usual Classroom CAD link and do the Level 1-4 practice drawings with Check My Part. On the final you model 2 parts, then put together up to 2 assemblies from ready-made parts.</span></div>
     </div>
   </section>
   <section class="panel"><details><summary class="muted small">Reset my practice progress</summary>
