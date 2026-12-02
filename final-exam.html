@@ -81,7 +81,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 'use strict';
 /* ===== Settings Mr. Brown can change ===== */
 const QUESTIONS_PER_PART = 12;     // questions in each of the 3 parts
-const REQUIRE_START_CODE = true;   // students need today's 4-digit code (shown on the results page)
+const LOCKED = false;              // Testing mode while false: no start code, no PIN to reset. Set true to lock it down.
+const REQUIRE_START_CODE = LOCKED; // students need today's 4-digit code (shown on the results page)
 const SHOW_SCORES_TO_STUDENT = true;
 const PERIODS = ['1','2','3','4','5','6','7','8'];
 const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
@@ -253,9 +254,9 @@ function renderDone(){
     <div class="notice">Keep this page open until Mr. Brown says your code has been turned in.</div>
   </section>
   <section class="panel">
-    <details><summary class="muted small">Teacher: reset this computer for a new attempt</summary>
+    <details><summary class="muted small">${LOCKED ? 'Teacher: reset this computer for a new attempt' : 'Start a new attempt (testing mode)'}</summary>
       <div style="display:grid;gap:10px;margin-top:10px">
-        <label>Teacher PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+        ${LOCKED ? '<label>Teacher PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>' : '<input id="pin" type="hidden" value="">'}
         <div><button class="secondary" id="reset">Reset</button></div><p class="err" id="perr"></p>
       </div></details>
   </section>`;
@@ -267,7 +268,7 @@ function renderDone(){
     const pin = document.getElementById('pin').value.trim();
     let h = '';
     try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fx-teacher|'+pin)); h = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); } catch(e){}
-    if (h !== TEACHER_PIN_HASH) { document.getElementById('perr').textContent='Wrong PIN.'; return; }
+    if (LOCKED && h !== TEACHER_PIN_HASH) { document.getElementById('perr').textContent='Wrong PIN.'; return; }
     S = { stage:'start' }; save(); render(); scrollTo(0,0);
   };
 }

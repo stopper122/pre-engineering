@@ -78,7 +78,7 @@ tr.flag td{background:var(--warn-soft)}
     <p class="small"><b>Written (FX code):</b> <a href="final-exam.html" style="color:var(--accent)">final-exam.html</a><br>
     <b>Circuit practical (CK code):</b> <a href="multimeter-lab.html?exam=1" style="color:var(--accent)">multimeter-lab.html?exam=1</a><br>
     <b>CAD practical (CD code):</b> your Classroom CAD address with <code>?final=1</code> on the end.</p>
-    <p class="muted small">All three use today's start code and the same teacher PIN to reset a finished computer.</p>
+    <p class="muted small">Testing mode: no passwords, start codes or PINs right now.</p>
   </section>
 
   <section class="panel">
@@ -118,10 +118,12 @@ tr.flag td{background:var(--warn-soft)}
 <script>
 (function(){
 'use strict';
+const LOCKED = false; // testing mode: start codes are off in all three exams
 const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('day').value = FX.today();
+if (!LOCKED) { const sc = $('pinbox').closest('section'); [...sc.children].forEach(c => c.style.display = 'none'); sc.insertAdjacentHTML('afterbegin', '<h2>1. Start codes</h2><p class="muted small">Testing mode: students do not need a start code, and finished computers can start a new attempt without a PIN. Ask Claude to lock it when you are ready.</p>'); }
 
 async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
 let unlocked = false;
