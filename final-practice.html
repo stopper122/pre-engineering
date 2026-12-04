@@ -107,8 +107,8 @@ body{padding-bottom:90px}
 <body>
 <main class="wrap" id="app"><noscript><p>This page needs JavaScript turned on.</p></noscript></main>
 <div class="toast hidden" id="toast" role="status"></div>
-<script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=13"></script>
+<script src="final-exam/bank.js?v=13"></script>
+<script src="final-exam/core.js?v=14"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script>
 (function(){
@@ -117,7 +117,7 @@ body{padding-bottom:90px}
    Progress is saved only in this browser (localStorage). Nothing is sent anywhere. */
 const SECTIONS = [
   { key:'g', name:'Gears', on:true, blurb:'Gear ratios, speed and torque, gear trains, and EV gearing.' },
-    { key:'e', name:'Basic Electricity', on:false, blurb:'Voltage, current, resistance, circuits, and the multimeter.' },
+    { key:'e', name:'Basic Electricity', on:true, blurb:'Voltage, current, resistance, circuits, and the multimeter.' },
 ];
 const SET_LEN = 12, STORE = 'pe-final-practice-v1';
 const app = document.getElementById('app');

@@ -129,8 +129,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=13"></script>
+<script src="final-exam/bank.js?v=13"></script>
+<script src="final-exam/core.js?v=14"></script>
 <script>
 (function(){
 'use strict';
@@ -162,10 +162,8 @@ if (unlocked) showCode();
 
 let results = [];
 // How each part counts toward the final score (any part a student has no code for is left out and flagged).
-const WRITTEN_PARTS = 1; // Written exam is Gears only (NUM_PARTS = 1 in final-exam.html). SolidWorks is hands-on, not written.
-const WEIGHTS = WRITTEN_PARTS === 1 ? { g: 12, s: 0, e: 0, ck: 9, cd: 9 }  // written 40%, practicals 60%
-              : WRITTEN_PARTS === 2 ? { g: 6, s: 6, e: 0, ck: 9, cd: 9 }   // written 40% (20% each), practicals 60%
-                                    : { g: 4, s: 4, e: 4, ck: 9, cd: 9 }; // written 40% (13.3% each), practicals 60% (30% each)
+// Written exam = Gears + Basic Electricity (WRITTEN in final-exam.html). SolidWorks is hands-on only, not written.
+const WEIGHTS = { g: 6, s: 0, e: 6, ck: 9, cd: 9 }; // written 40% (20% each), practicals 60% (30% each)
 const ALLCOLS = [['g','Gears (written)'],['s','SolidWorks (written)'],['e','Electricity (written)'],['ck','Circuit practical'],['cd','SolidWorks practical']];
 const COLS = ALLCOLS.filter(([k]) => WEIGHTS[k] > 0); // only parts that count right now
 { const tot = COLS.reduce((a,[k]) => a + WEIGHTS[k], 0);

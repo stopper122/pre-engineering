@@ -86,8 +86,8 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 <div class="toast hidden" id="toast" role="status"></div>
 
 
-<script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=13"></script>
+<script src="final-exam/bank.js?v=13"></script>
+<script src="final-exam/core.js?v=14"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script>
 (function(){
@@ -97,7 +97,10 @@ const QUESTIONS_PER_PART = 12;     // questions in each of the 3 parts
 const LOCKED = false;              // Testing mode while false: no start code, no PIN to reset. Set true to lock it down.
 const REQUIRE_START_CODE = LOCKED; // students need today's 4-digit code (shown on the results page)
 const SHOW_SCORES_TO_STUDENT = true;
-const NUM_PARTS = 1;              // Written = Gears only. SolidWorks is hands-on (parts/assemblies), not multiple choice (Jason 2026-12-02).
+const WRITTEN = ['g', 'e'];        // Written = Gears, then Basic Electricity. SolidWorks is hands-on only, no multiple choice (Jason 2026-12-02).
+const PART_IDX = WRITTEN.map(k => FX.PARTS.findIndex(p => p.key === k)); // positions in FX.PARTS (keeps question seeds and codes stable)
+const NUM_PARTS = WRITTEN.length;
+const posOf = i => Math.max(0, PART_IDX.indexOf(i));
 const PERIODS = ['1','2','3','4','5','6','7','8'];
 const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 /* ========================================= */
@@ -141,7 +144,7 @@ function renderStart(){
   <header style="display:grid;gap:8px">
     <span class="eyebrow">Mr. Brown's Pre-Engineering</span>
     <h1>Final Exam</h1>
-    <p class="muted">${NUM_PARTS === 1 ? `Gears: ${QUESTIONS_PER_PART} questions.` : NUM_PARTS === 2 ? `Two parts: Gears, then SolidWorks. ${QUESTIONS_PER_PART} questions each.` : `Three parts: Gears, SolidWorks, and Basic Electricity. ${QUESTIONS_PER_PART} questions each.`}</p>
+    <p class="muted">${NUM_PARTS === 1 ? `Gears: ${QUESTIONS_PER_PART} questions.` : NUM_PARTS === 2 ? `Two parts: Gears, then Basic Electricity. ${QUESTIONS_PER_PART} questions each.` : `Three parts: Gears, SolidWorks, and Basic Electricity. ${QUESTIONS_PER_PART} questions each.`}</p>
   </header>
   <section class="panel">
     <h2>How this exam works</h2>
@@ -181,7 +184,7 @@ function startExam(){
   let attempt = 1; try{ attempt = (+localStorage.getItem(ATTEMPTS)||0)+1; localStorage.setItem(ATTEMPTS, attempt); }catch(e){}
   const now = Date.now();
   S = { stage:'intro', name: last+', '+first, period:+period, start: now, leaves:0, attempt,
-        seed: FX.hash32(first+last+now+Math.random()), part:0,
+        seed: FX.hash32(first+last+now+Math.random()), part:PART_IDX[0],
         parts: FX.PARTS.map(p => ({ key:p.key, resp:[] })), cur:null };
   save(); render(); scrollTo(0,0);
 }
@@ -190,11 +193,11 @@ function renderIntro(){
   const P = FX.PARTS[S.part];
   const blurb = { g:'Gear ratios, speed and torque, gear trains, and your EV gearing.', s:'Sketches, relations, features, and assembly mates.', e:'Voltage, current, resistance, circuits, batteries, and using the multimeter.' }[P.key];
   app.innerHTML = `
-  <header style="display:grid;gap:8px"><span class="eyebrow">Part ${S.part+1} of ${NUM_PARTS} · ${esc(S.name)}</span><h1>${P.name}</h1></header>
+  <header style="display:grid;gap:8px"><span class="eyebrow">Part ${posOf(S.part)+1} of ${NUM_PARTS} · ${esc(S.name)}</span><h1>${P.name}</h1></header>
   <section class="panel">
     <p>${blurb}</p>
     <p class="muted">${QUESTIONS_PER_PART} questions. The first one is medium difficulty.</p>
-    <div><button id="go">Begin Part ${S.part+1}</button></div>
+    <div><button id="go">Begin Part ${posOf(S.part)+1}</button></div>
   </section>`;
   document.getElementById('go').onclick = () => { S.stage='q'; nextQuestion(); save(); render(); scrollTo(0,0); };
 }
@@ -215,10 +218,10 @@ function renderQ(){
   const item = FX.loadBank().byId[S.cur.id];
   const Q = FX.render(item, S.cur.seed);
   const n = p.resp.length + 1;
-  const done = S.part*QUESTIONS_PER_PART + p.resp.length, total = NUM_PARTS*QUESTIONS_PER_PART;
+  const done = posOf(S.part)*QUESTIONS_PER_PART + p.resp.length, total = NUM_PARTS*QUESTIONS_PER_PART;
   picked = -1;
   app.innerHTML = `
-  <div class="progress"><span class="eyebrow">Part ${S.part+1} of ${NUM_PARTS} · ${P.name} · Question ${n} of ${QUESTIONS_PER_PART}</span>
+  <div class="progress"><span class="eyebrow">Part ${posOf(S.part)+1} of ${NUM_PARTS} · ${P.name} · Question ${n} of ${QUESTIONS_PER_PART}</span>
     <div class="bar"><i style="width:${(done/total*100).toFixed(1)}%"></i></div></div>
   <section class="panel noselect">
     <p class="qtext">${Q.q}</p>
@@ -239,8 +242,9 @@ function renderQ(){
     p2.resp.push({ id: item.id, lv: item.lv, ok: picked === Q.correct, a: picked });
     S.cur = null;
     if (p2.resp.length >= QUESTIONS_PER_PART) {
-      S.part++;
-      if (S.part >= NUM_PARTS) { finish(); return; }
+      const nx = PART_IDX[posOf(S.part) + 1];
+      if (nx == null) { finish(); return; }
+      S.part = nx;
       S.stage = 'intro';
     } else nextQuestion();
     save(); render(); scrollTo(0,0);
@@ -250,21 +254,21 @@ function renderQ(){
 function finish(){
   S.end = Date.now(); S.stage='done'; S.cur=null;
   S.code = FX.encodeResult(S);
-  const sc = S.parts.slice(0, NUM_PARTS).map(p => FX.score(p.resp));
+  const sc = PART_IDX.map(i => FX.score(S.parts[i].resp));
   FX.queueResult({ exam: 'Written', name: S.name, period: S.period, score: Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10)/10,
-    details: FX.PARTS.slice(0, NUM_PARTS).map((P,i)=>P.name+' '+sc[i].toFixed(1)).join(', '), attempt: S.attempt,
+    details: PART_IDX.map(i => FX.PARTS[i]).map((P,i)=>P.name+' '+sc[i].toFixed(1)).join(', '), attempt: S.attempt,
     minutes: Math.round((S.end - S.start)/60000), start: S.start, code: S.code });
   save(); render(); scrollTo(0,0);
 }
 
 function renderDone(){
-  const scores = S.parts.slice(0, NUM_PARTS).map(p => FX.score(p.resp));
+  const scores = PART_IDX.map(i => FX.score(S.parts[i].resp));
   const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
   app.innerHTML = `
   <header style="display:grid;gap:8px"><span class="eyebrow">Final Exam · Finished</span><h1>Nice work, ${esc(S.name.split(', ')[1]||S.name)}.</h1>
   <p class="muted">${esc(S.name)} · Period ${S.period} · ${new Date(S.end).toLocaleString()}</p></header>
   ${SHOW_SCORES_TO_STUDENT ? `<section class="panel"><h2>Your levels (0 to 4)</h2>
-    <div class="parts">${FX.PARTS.slice(0, NUM_PARTS).map((P,i)=>`<div class="part"><span class="muted small">${P.name}</span><b>${scores[i].toFixed(1)}</b></div>`).join('')}</div>
+    <div class="parts">${PART_IDX.map(i => FX.PARTS[i]).map((P,i)=>`<div class="part"><span class="muted small">${P.name}</span><b>${scores[i].toFixed(1)}</b></div>`).join('')}</div>
     <p class="muted small">Average: ${avg.toFixed(1)} out of 4. Mr. Brown records your final score.</p></section>` : ''}
   <section class="panel">
     <h2>Your result code</h2>
