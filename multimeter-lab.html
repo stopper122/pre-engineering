@@ -208,7 +208,7 @@ details summary{cursor:pointer;font-weight:700}
 
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="final-exam/bank.js?v=14"></script>
-<script src="final-exam/core.js?v=15"></script>
+<script src="final-exam/core.js?v=16"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -729,7 +729,8 @@ function loadScenario(c,code){ cfg=c; scenarioCode=code; practice=false; student
 // Measurement items are stored with x = 8 + task number (faults use x < 8). The score uses all items together.
 // The result is a signed CK- code the student turns in; Mr. Brown pastes it into final-exam-results.html.
 const EXAM=new URLSearchParams(location.search).has('exam')&&!!window.FX;
-const XROUNDS=5, XKEY='pe-circuit-final-v1', XATT='pe-circuit-final-attempts';
+const XROUNDS=0, // troubleshooting boards. 0 = measuring only (Jason 2026-12-03: faults not covered enough yet; maybe 5 next semester)
+ XKEY='pe-circuit-final-v1', XATT='pe-circuit-final-attempts';
 const XLOCK=false; // testing mode while false: no start code, no PIN to reset. Set true to lock it down.
 const XPIN='631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 const XPOOL={
@@ -783,7 +784,7 @@ function examIntro(){
   if(!X||X.stage!=='round'){ $('diagIntro').textContent=''; return; }
   const meas=X.cur&&isMeas(X.cur);
   $('locRow').hidden=meas; $('typeRow').hidden=meas; $('checkBtn').textContent=meas?'Lock in this reading':'Submit diagnosis';
-  if(meas){ $('diagIntro').innerHTML=`<b>Part 1: Measure, task ${nMeas()+1} of ${XMEAS}.</b> ${mText(mTask(X.cur))} The board is working normally. Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it. You get <b>one</b> try per task.`;
+  if(meas){ $('diagIntro').innerHTML=`<b>${XROUNDS?'Part 1: ':''}Measure, task ${nMeas()+1} of ${XMEAS}.</b> ${mText(mTask(X.cur))} The board is working normally. Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it. You get <b>one</b> try per task.`;
     $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   $('diagIntro').innerHTML=`<b>Part 2: Troubleshoot, fault ${nFault()+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
   $('checkBtn').disabled=false; $('ansLoc').disabled=false; $('ansType').disabled=false; $('tries').textContent='';
@@ -818,16 +819,16 @@ function examStart(){
 function examStartScreen(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final</span>
   <h2>Circuit Practical</h2>
-  <p><b>Part 1, Measure:</b> ${XMEAS} tasks on a working board. Set up the meter yourself and take a real reading (voltage, resistance, and current).</p>
-  <p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>
-  <p class="note">You get one try per task and one answer per fault, with no hints. Stay on this page: leaving it is counted.</p>
+  <p>${XROUNDS?'<b>Part 1, Measure:</b> ':''}${XMEAS} measuring tasks on a working board. Set up the meter yourself and take a real reading (voltage, resistance, and current).</p>
+  ${XROUNDS?'':'<!--'}<p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>${XROUNDS?'':'-->'}
+  <p class="note">You get one try per task${XROUNDS?' and one answer per fault':''}, with no hints. Stay on this page: leaving it is counted.</p>
   <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
   <div class="two"><label>Class period<select id="xper"><option value="">Choose…</option>${[1,2,3,4,5,6,7,8].map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label>${XLOCK?'<label>Start code<input id="xcode" inputmode="numeric" maxlength="4" autocomplete="off"></label>':'<span></span>'}</div>
   <p class="xerr" id="xerr"></p><div><button class="btn primary" id="xgo" type="button">Start the practical</button></div>`);
   $('xgo').onclick=examStart;
 }
 function examNext(msg){
-  if(nFault()>=XROUNDS){ examFinish(); return; }
+  if(nMeas()>=XMEAS&&nFault()>=XROUNDS){ examFinish(); return; }
   examPick(); xsave();
   const meas=isMeas(X.cur);
   xov(`<h2>${msg}</h2><p>Next: ${meas?`measurement task ${nMeas()+1} of ${XMEAS}`:nFault()===0?`Part 2, Troubleshoot. Fault 1 of ${XROUNDS}`:`fault ${nFault()+1} of ${XROUNDS}`}. The board will be reset${meas?'':' with a new hidden problem'}.</p><div><button class="btn primary" id="xnext" type="button">Next</button></div>`);
@@ -881,6 +882,7 @@ function examDone(){
 function examInit(){
   $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('practiceBox').hidden=true; $('scenarioTag').hidden=true;
   $('checkBtn').textContent='Submit diagnosis'; $('checkBtn').onclick=examSubmit;
+  if(!XROUNDS) document.querySelector('[data-tab="diag"]').textContent='Measure';
   history.pushState({x:1},'',location.href);
   addEventListener('popstate',()=>{ history.pushState({x:1},'',location.href); if(X&&X.stage==='round'){ flash('Going back is turned off during the final.',true); update(); } });
   addEventListener('beforeunload',e=>{ if(X&&X.stage==='round'){ e.preventDefault(); e.returnValue=''; } });

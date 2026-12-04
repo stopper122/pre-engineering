@@ -165,13 +165,14 @@
   const PRAC_KINDS = { 1: 'Circuit practical', 2: 'SolidWorks practical' };
   const CIRCUIT_GUESS = 0.05;
   // Circuit practical: measurement tasks (x >= 8, one per level) score 1 point each (0-4); faults use the adaptive estimate.
-  // Final circuit score = average of the two. Codes without measurement tasks (before 2026-12-03) are faults only.
+  // Final circuit score = average of the two (just the measuring points when there are no troubleshooting boards). Codes without measurement tasks (before 2026-12-03) are faults only.
   function circuitScore(items) {
     const m = items.filter(it => it.x & 8), f = items.filter(it => !(it.x & 8));
     if (!m.length) return score(f, CIRCUIT_GUESS);
+    if (!f.length) return m.filter(it => it.ok).length; // measuring only (no troubleshooting boards)
     return Math.round((m.filter(it => it.ok).length + score(f, CIRCUIT_GUESS)) / 2 * 10) / 10;
   }
-  function circuitParts(items) { const m = items.filter(it => it.x & 8); return { meas: m.length ? m.filter(it => it.ok).length : null, faults: score(items.filter(it => !(it.x & 8)), CIRCUIT_GUESS) }; }
+  function circuitParts(items) { const m = items.filter(it => it.x & 8); return { meas: m.length ? m.filter(it => it.ok).length : null, faults: items.some(it => !(it.x & 8)) ? score(items.filter(it => !(it.x & 8)), CIRCUIT_GUESS) : null }; }
   // st: {kind, name, period, start, end, leaves, attempt, score (0-4), items:[{lv, ok, x}]}  x = 0-15 extra (fault # or rubric)
   function encodePractical(st) {
     const name = Array.from(new TextEncoder().encode(String(st.name).slice(0, 40)));
