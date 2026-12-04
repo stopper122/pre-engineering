@@ -125,6 +125,7 @@ function gearRow(gears, o = {}) {
 /* ---------- robotics-specific pictures ---------- */
 const NAME = { cw: 'clockwise', ccw: 'counterclockwise' }, CAP = { cw: 'Clockwise', ccw: 'Counterclockwise' };
 const OPP = d => d === 'cw' ? 'ccw' : 'cw';
+const OUTS = ['wheel', 'arm', 'intake', 'lift', 'claw']; // simple names for the driven/output gear's job
 // Compound train, one axle per entry. Entries with two gears are locked on one axle: [driven by the previous axle, drives the next axle].
 // o.dirs: {index: 'cw'|'ccw'|'?'} curved arrows above axles. Only the first axle spins.
 function compound2(axles, o = {}) {
@@ -145,7 +146,7 @@ function compound2(axles, o = {}) {
   });
   body += tx(6, 16, 'MOTOR (driver)', { a: 'start', b: true });
   const W = x + rad(Math.max(...axles[axles.length - 1])) + 24;
-  body += tx(xs[xs.length - 1], 16, o.outLabel || 'OUTPUT', { b: true });
+  body += tx(xs[xs.length - 1], 16, o.outLabel || (o.job ? o.job.toUpperCase() + ' (output)' : 'OUTPUT'), { b: true });
   const H = cy + maxR + 30 + (nb > 1 ? 15 : 0) + (o.caption ? 18 : 0);
   const cw = o.caption ? o.caption.length * 7 + 20 : 0, left = cw > W ? (W - cw) / 2 : 0, WW = Math.max(W, cw);
   if (o.caption) body += tx(W / 2, H - 6, o.caption, { size: 13, i: true });
@@ -153,7 +154,7 @@ function compound2(axles, o = {}) {
 }
 // two meshed gears: driver spins (and shows its direction), driven may show '?'
 function pairRow(a, b, o = {}) {
-  return gearRow([{ t: a, top: o.aTop || 'driver', spin: o.spin || 'cw', speed: o.speed || 2, dir: o.dir || '' }, { t: b, top: o.bTop || 'driven', dir: o.q ? '?' : '' }], { caption: o.caption });
+  return gearRow([{ t: a, top: o.aTop || 'motor gear (driver)', spin: o.spin || 'cw', speed: o.speed || 2, dir: o.dir || '' }, { t: b, top: o.bTop || (o.job || 'output') + ' gear (driven)', dir: o.q ? '?' : '' }], { caption: o.caption });
 }
 // small drive picture for answer choices: same scale every time so sizes can be compared
 function pairMini(a, b) { // fixed 260-wide canvas so every choice picture is drawn at the same scale
@@ -241,17 +242,17 @@ Gn('r101', 1, 'Find the driver gear', r => {
     why: 'The driver is the gear that gets turned first, by the motor. It does not matter how big it is.' };
 });
 Gn('r102', 1, 'Direction of two meshed gears', r => {
-  const [a, b] = r.pick(PAIRS), d = r.pick(['cw', 'ccw']);
-  return { q: `Two gears are meshed. The <b>${a}T</b> driver turns <b>${NAME[d]}</b>. Which way does the <b>${b}T</b> driven gear turn?`,
+  const [a, b] = r.pick(PAIRS), d = r.pick(['cw', 'ccw']), job = r.pick(OUTS);
+  return { q: `Two gears are meshed. The <b>${a}T</b> motor gear (the driver) turns <b>${NAME[d]}</b>. Which way does the <b>${b}T</b> ${job} gear (the driven gear) turn?`,
     ans: CAP[OPP(d)], wrong: [CAP[d], 'It depends on how many teeth it has', 'It does not turn'],
-    svg: gearRow([{ t: a, top: 'driver', spin: d, dir: d, speed: 2 }, { t: b, top: 'driven', dir: '?' }]),
+    svg: gearRow([{ t: a, top: 'motor gear (driver)', spin: d, dir: d, speed: 2 }, { t: b, top: job + ' gear (driven)', dir: '?' }]),
     why: `Meshed gears always turn in opposite directions. The driver turns ${NAME[d]}, so the driven gear turns ${NAME[OPP(d)]}.` };
 });
 Gn('r103', 1, 'Faster or slower', r => {
-  const [a, b] = r.pick(PAIRS), big = b > a;
-  return { q: `A <b>${a}T</b> driver turns a <b>${b}T</b> driven gear. Compared with the driver, the driven gear turns…`,
+  const [a, b] = r.pick(PAIRS), big = b > a, job = r.pick(OUTS);
+  return { q: `A <b>${a}T</b> motor gear (the driver) turns a <b>${b}T</b> ${job} gear (the driven gear). Compared with the motor gear, the ${job} gear turns…`,
     ans: big ? 'Slower' : 'Faster', wrong: [big ? 'Faster' : 'Slower', 'At exactly the same speed', 'It does not turn at all'],
-    svg: pairRow(a, b),
+    svg: pairRow(a, b, { job }),
     why: big ? `The driven gear is bigger (${b}T). Each turn of the ${a}T driver only moves the ${b}T part of the way around, so it turns slower.`
       : `The driven gear is smaller (${b}T). Each turn of the ${a}T driver spins the ${b}T more than one full turn, so it turns faster.` };
 });
@@ -259,23 +260,23 @@ S('r104', 1, 'Gears on one axle', 'A <b>12T</b> gear and a <b>60T</b> gear are l
   'Turn the same direction at the same speed', ['Turn in opposite directions', 'Turn at different speeds because they are different sizes', 'Do not turn'],
   () => axlePic('60T', '12T', 'Both gears are locked on one axle.'),
   'Gears locked on one axle are like one part. They turn together: same direction, same rpm.');
-S('r105', 1, 'Idler gear', 'Three gears are in a row. The middle gear only passes the motion from the first gear to the last gear. What is the middle gear called?',
+S('r105', 1, 'Idler gear', 'Three gears are in a row. The middle gear only passes the motion from the motor gear (driver) to the wheel gear (driven). What is the middle gear called?',
   'An idler gear', ['A driver gear', 'A compound gear', 'A crown gear'],
-  () => gearRow([{ t: 12, top: 'first', spin: 'cw', speed: 1.5 }, { t: 36, top: 'middle' }, { t: 24, top: 'last' }]),
+  () => gearRow([{ t: 12, top: 'motor gear', spin: 'cw', speed: 1.5 }, { t: 36, top: 'middle gear' }, { t: 24, top: 'wheel gear' }]),
   'An idler sits between the driver and the driven gear. It changes the direction but not the overall gear ratio.');
 S('r106', 1, 'Finding a ratio', 'To find a gear ratio, what do you count on each gear?',
   'The number of teeth', ['The number of holes', 'How many axles it touches', 'How many spokes it has'],
   () => kitPic([12, 36]),
   'Gear ratio = driven teeth ÷ driver teeth, so you count the teeth.');
-S('r107', 1, 'What a reduction does', 'A gear <b>reduction</b> (small driver gear turning a big driven gear) gives the output…',
+S('r107', 1, 'What a reduction does', 'A gear <b>reduction</b> (a small motor gear turning a big wheel gear) gives the wheel…',
   'More torque and less speed', ['More speed and less torque', 'More speed and more torque', 'Less speed and less torque'],
-  () => pairRow(12, 60),
+  () => pairRow(12, 60, { job: 'wheel' }),
   'Speed and torque trade off. A small gear driving a big gear slows the output down and multiplies the torque.');
 Gn('r108', 1, 'Equal gears', r => {
-  const t = r.pick(KIT);
-  return { q: `Two <b>${t}T</b> gears are meshed. Compared with the driver, the driven gear turns…`,
+  const t = r.pick(KIT), job = r.pick(OUTS);
+  return { q: `A <b>${t}T</b> motor gear (driver) turns a <b>${t}T</b> ${job} gear (driven). Compared with the motor gear, the ${job} gear turns…`,
     ans: 'At the same speed, in the opposite direction', wrong: ['At the same speed, in the same direction', 'Twice as fast', 'Half as fast'],
-    svg: pairRow(t, t),
+    svg: pairRow(t, t, { job }),
     why: 'Same number of teeth means a 1:1 ratio, so the speed is the same. Meshed gears always turn opposite ways.' };
 });
 Gn('r109', 1, 'Which gear turns more', r => {
@@ -289,7 +290,7 @@ S('r110', 1, 'Torque definition', 'Torque is best described as…',
   'A twisting (turning) force', ['A straight-line push', 'How fast something spins', 'The number of teeth on a gear'],
   () => torquePic(),
   'Torque is a twisting force, like the twist a motor puts on an axle or you put on a wrench.');
-S('r111', 1, 'Most torque from the kit', 'A <b>12T</b> gear is on the motor. Which driven gear from our kit gives the <b>most torque</b>?',
+S('r111', 1, 'Most torque from the kit', 'A <b>12T</b> gear is on the motor. Which gear from our kit, used as the arm gear (driven), gives the arm the <b>most torque</b>?',
   '60T', ['24T', '36T', '48T'],
   () => kitPic(KIT),
   'The bigger the driven gear compared with the driver, the bigger the reduction and the more torque. 60T is the biggest: 60 ÷ 12 = 5 times the torque.');
@@ -305,49 +306,49 @@ Gn('r112', 1, 'Find the driven gear', r => {
    LEVEL 2: one-step ratios and choices
    ===================================================================== */
 Gn('r201', 2, 'Calculate a gear ratio', r => {
-  const [a, b] = r.pick(PAIRS), ans = rat(b, a);
-  return { q: `A <b>${a}T</b> driver gear meshes with a <b>${b}T</b> driven gear. What is the gear ratio (driven : driver), in simplest form?`,
+  const [a, b] = r.pick(PAIRS), ans = rat(b, a), job = r.pick(OUTS);
+  return { q: `A <b>${a}T</b> motor gear (driver) meshes with a <b>${b}T</b> ${job} gear (driven). What is the gear ratio (driven : driver), in simplest form?`,
     ans, wrong: W(ans, [rat(a, b), `${Math.abs(b - a) / gcd(a, b)}:1`, rat(b * 2, a), rat(b, a * 2), `${(a + b) / gcd(a, b)}:1`]),
-    svg: pairRow(a, b),
+    svg: pairRow(a, b, { job }),
     why: `Ratio = driven teeth : driver teeth = ${b}:${a}. Divide both by ${gcd(a, b)} to get ${ans}. ${b > a ? 'Bigger driven gear = reduction (more torque, less speed).' : 'Smaller driven gear = speed-up (more speed, less torque).'}` };
 });
 Gn('r202', 2, 'Output speed, one pair', r => {
-  const [a, b] = r.pick(PAIRS), R = r.pick([60, 120, 120, 180, 240]), out = R * a / b;
+  const [a, b] = r.pick(PAIRS), R = r.pick([60, 120, 120, 180, 240]), out = R * a / b, job = r.pick(OUTS);
   const ans = `${fmt(out)} rpm`;
-  return { q: `The motor spins a <b>${a}T</b> gear at <b>${R} rpm</b>. That gear drives a <b>${b}T</b> gear. How fast does the ${b}T gear turn?`,
+  return { q: `The motor spins a <b>${a}T</b> gear at <b>${R} rpm</b>. That motor gear (driver) drives a <b>${b}T</b> ${job} gear (driven). How fast does the ${job} gear turn?`,
     ans, wrong: W(ans, [`${fmt(R * b / a)} rpm`, `${R} rpm`, `${fmt(out / 2)} rpm`, `${fmt(out * 2)} rpm`, `${fmt(R + b - a)} rpm`]),
-    svg: pairRow(a, b, { aTop: `motor, ${R} rpm`, bTop: '? rpm' }),
+    svg: pairRow(a, b, { aTop: `motor gear, ${R} rpm`, bTop: `${job} gear, ? rpm` }),
     why: `Output rpm = input rpm × driver teeth ÷ driven teeth = ${R} × ${a} ÷ ${b} = ${fmt(out)} rpm.` };
 });
 Gn('r203', 2, 'Direction in a row of gears', r => {
-  const n = r.int(3, 5), d = r.pick(['cw', 'ccw']), ts = []; for (let i = 0; i < n; i++) ts.push(r.pick(KIT));
+  const n = r.int(3, 5), d = r.pick(['cw', 'ccw']), job = r.pick(OUTS), ts = []; for (let i = 0; i < n; i++) ts.push(r.pick(KIT));
   const same = (n - 1) % 2 === 0, out = same ? d : OPP(d);
-  return { q: `<b>${n} gears</b> are meshed in a row. The driver (left) turns <b>${NAME[d]}</b>. Which way does the last gear (right) turn?`,
+  return { q: `<b>${n} gears</b> are meshed in a row. The motor gear (driver, on the left) turns <b>${NAME[d]}</b>. Which way does the ${job} gear (output, on the right) turn?`,
     ans: CAP[out], wrong: [CAP[OPP(out)], 'It depends on the gear sizes', 'It cannot turn'],
-    svg: gearRow(ts.map((t, i) => ({ t, top: i === 0 ? 'driver' : i === n - 1 ? 'last' : '', spin: i === 0 ? d : '', dir: i === 0 ? d : i === n - 1 ? '?' : '', speed: 2 })), { width: 600 }),
+    svg: gearRow(ts.map((t, i) => ({ t, top: i === 0 ? 'motor gear' : i === n - 1 ? job + ' gear' : 'idler', spin: i === 0 ? d : '', dir: i === 0 ? d : i === n - 1 ? '?' : '', speed: 2 })), { width: 600 }),
     why: `Each mesh flips the direction. ${n} gears in a row have ${n - 1} meshes. ${same ? 'An even number of flips brings it back to' : 'An odd number of flips ends on'} ${NAME[out]}. Shortcut: gears 1, 3, 5 turn like the driver; gears 2, 4 turn the other way.` };
 });
-S('r204', 2, 'What an idler changes', 'You put an idler gear between the driver and the driven gear. This changes…',
-  'Only the direction the driven gear turns', ['The gear ratio', 'Both the gear ratio and the direction', 'Nothing at all'],
-  () => gearRow([{ t: 12, top: 'driver', spin: 'cw', speed: 1.5 }, { t: 60, top: 'idler' }, { t: 36, top: 'driven' }]),
+S('r204', 2, 'What an idler changes', 'You put an idler gear between the motor gear (driver) and the wheel gear (driven). This changes…',
+  'Only the direction the wheel gear turns', ['The gear ratio', 'Both the gear ratio and the direction', 'Nothing at all'],
+  () => gearRow([{ t: 12, top: 'motor gear', spin: 'cw', speed: 1.5 }, { t: 60, top: 'idler' }, { t: 36, top: 'wheel gear' }]),
   'The idler\'s teeth cancel out (it is driven, then it drives). The ratio is still driven ÷ driver; only the direction flips.');
 S('r205', 2, 'Fix a weak robot arm', 'Your robot arm uses a <b>36T</b> motor gear driving a <b>36T</b> arm gear. The arm cannot lift the game piece. Which change will help most?',
   'Use a 12T motor gear driving a 60T arm gear', ['Use a 60T motor gear driving a 12T arm gear', 'Add an idler gear between the two gears', 'Use a 24T motor gear driving a 24T arm gear'],
   () => armPic(36, 36),
   '12T driving 60T is a 5:1 reduction, so the arm gets 5 times the motor\'s torque (it lifts slower but much stronger). The others give the same or less torque.');
 Gn('r206', 2, 'Speed-up or reduction', r => {
-  const [a, b] = r.pick(PAIRS), red = b > a;
+  const [a, b] = r.pick(PAIRS), red = b > a, job = r.pick(OUTS);
   const A = 'More torque and less speed', B = 'More speed and less torque';
-  return { q: `A <b>${a}T</b> driver turns a <b>${b}T</b> driven gear. Compared with the motor, the driven gear has…`,
+  return { q: `A <b>${a}T</b> motor gear (driver) turns a <b>${b}T</b> ${job} gear (driven). Compared with the motor, the ${job} gear has…`,
     ans: red ? A : B, wrong: [red ? B : A, 'More speed and more torque', 'The same speed and the same torque'],
-    svg: pairRow(a, b),
+    svg: pairRow(a, b, { job }),
     why: red ? `Small driving big (${a}T → ${b}T) is a reduction: the output turns slower with more torque.` : `Big driving small (${a}T → ${b}T) is a speed-up: the output turns faster with less torque.` };
 });
 Gn('r207', 2, 'Ratio from speeds', r => {
   const [a, b] = r.pick(PAIRS), R = r.pick([60, 120, 180, 240]), out = R * a / b, ans = rat(b, a);
-  return { q: `A motor gear turns at <b>${R} rpm</b>. The gear it drives turns at <b>${fmt(out)} rpm</b>. What is the gear ratio (driven : driver), in simplest form?`,
+  return { q: `A motor gear turns at <b>${R} rpm</b>. The wheel gear it drives turns at <b>${fmt(out)} rpm</b>. What is the gear ratio (driven : driver), in simplest form?`,
     ans, wrong: W(ans, [rat(a, b), rat(R - out > 0 ? R - out : out - R, out), rat(b * 2, a), rat(b, a * 2)]),
-    svg: gearRow([{ t: a, label: '?', top: `${R} rpm`, spin: 'cw', speed: 2 }, { t: b, label: '?', top: `${fmt(out)} rpm` }]),
+    svg: gearRow([{ t: a, label: '?', top: `motor gear, ${R} rpm`, spin: 'cw', speed: 2 }, { t: b, label: '?', top: `wheel gear, ${fmt(out)} rpm` }]),
     why: `The ratio is input speed : output speed = ${R}:${fmt(out)}, which simplifies to ${ans}. (It is the same as driven teeth : driver teeth.)` };
 });
 function pickFour(r) {
@@ -370,15 +371,15 @@ Gn('r209', 2, 'Pick the most torque', r => {
 Gn('r210', 2, 'Meaning of a ratio', r => {
   const k = r.int(2, 5);
   return { q: `A gear ratio of <b>${k}:1</b> means…`,
-    ans: `The driver turns ${k} times for each 1 turn of the driven gear`, wrong: [`The driven gear turns ${k} times for each 1 turn of the driver`, `There are ${k} gears and 1 axle`, `The driven gear has ${k} teeth`],
-    svg: pairRow(12, 12 * k),
+    ans: `The motor gear (driver) turns ${k} times for each 1 turn of the wheel gear (driven)`, wrong: [`The wheel gear (driven) turns ${k} times for each 1 turn of the motor gear (driver)`, `There are ${k} gears and 1 axle`, `The wheel gear has ${k} teeth`],
+    svg: pairRow(12, 12 * k, { job: 'wheel' }),
     why: `${k}:1 is driven : driver. The driven gear is ${k} times bigger, so the driver must turn ${k} times to turn it once.` };
 });
 Gn('r211', 2, 'Torque through one pair', r => {
   const [a, b] = r.pick(INT_RED), k = b / a, ans = `${k} times as much`;
-  return { q: `A motor turns a <b>${a}T</b> gear that drives a <b>${b}T</b> gear. Ignoring friction, how much torque does the ${b}T gear's axle get compared with the motor?`,
+  return { q: `A <b>${a}T</b> motor gear (driver) turns a <b>${b}T</b> arm gear (driven). Ignoring friction, how much torque does the arm get compared with the motor?`,
     ans, wrong: [`1/${k} as much`, 'The same torque', `${k * 2} times as much`],
-    svg: pairRow(a, b, { aTop: 'motor' }),
+    svg: pairRow(a, b, { job: 'arm' }),
     why: `The ratio is ${b} ÷ ${a} = ${k}:1. A ${k}:1 reduction multiplies torque by ${k} (and divides speed by ${k}).` };
 });
 
@@ -394,52 +395,52 @@ Gn('r301', 3, 'Compound gear ratio', r => {
 });
 Gn('r302', 3, 'Idler in a train', r => {
   let a, i, b; do { a = r.pick(KIT); i = r.pick(KIT); b = r.pick(KIT); } while (b === a || i === a || i === b);
-  const R = r.pick([60, 120, 180, 240]), out = R * a / b, ans = `${fmt(out)} rpm`;
-  return { q: `A <b>${a}T</b> motor gear at <b>${R} rpm</b> turns a <b>${i}T</b> idler, which turns a <b>${b}T</b> output gear. How fast does the output gear turn?`,
+  const R = r.pick([60, 120, 180, 240]), out = R * a / b, ans = `${fmt(out)} rpm`, job = r.pick(OUTS);
+  return { q: `A <b>${a}T</b> motor gear at <b>${R} rpm</b> turns a <b>${i}T</b> idler, which turns a <b>${b}T</b> ${job} gear (output). How fast does the ${job} gear turn?`,
     ans, wrong: W(ans, [`${fmt(R * a / i)} rpm`, `${fmt(R * i / b)} rpm`, `${fmt(R * b / a)} rpm`, `${R} rpm`, `${fmt(R * a * i / b / 12)} rpm`]),
-    svg: gearRow([{ t: a, top: `motor, ${R} rpm`, spin: 'cw', speed: 2 }, { t: i, top: 'idler' }, { t: b, top: 'output' }]),
+    svg: gearRow([{ t: a, top: `motor gear, ${R} rpm`, spin: 'cw', speed: 2 }, { t: i, top: 'idler' }, { t: b, top: job + ' gear' }]),
     why: `The idler does not change the ratio. Output = ${R} × ${a} ÷ ${b} = ${fmt(out)} rpm (the ${i}T idler only changes direction).` };
 });
 Gn('r303', 3, 'Compound output speed', r => {
   let s1, s2, R, k; do { s1 = r.pick(INT_RED); s2 = r.pick(INT_RED); k = s1[1] / s1[0] * s2[1] / s2[0]; R = r.pick([60, 120]); } while (R % k);
-  const out = R / k, ans = `${out} rpm`, k1 = s1[1] / s1[0];
-  return { q: `The motor spins at <b>${R} rpm</b>. It turns a <b>${s1[0]}T → ${s1[1]}T</b> stage, then a <b>${s2[0]}T → ${s2[1]}T</b> stage (the ${s1[1]}T and ${s2[0]}T share an axle). How fast does the output turn?`,
+  const out = R / k, ans = `${out} rpm`, k1 = s1[1] / s1[0], job = r.pick(OUTS);
+  return { q: `The motor spins at <b>${R} rpm</b>. It turns a <b>${s1[0]}T → ${s1[1]}T</b> stage, then a <b>${s2[0]}T → ${s2[1]}T</b> stage (the ${s1[1]}T and ${s2[0]}T share an axle). How fast does the ${job} (the output) turn?`,
     ans, wrong: W(ans, [`${fmt(R / k1)} rpm`, `${fmt(R / (s2[1] / s2[0]))} rpm`, `${fmt(R / (k1 + s2[1] / s2[0]))} rpm`, `${fmt(R * k)} rpm`, `${R} rpm`, `${out * 2} rpm`, `${fmt(out / 2)} rpm`]),
-    svg: compound2([[s1[0]], [s1[1], s2[0]], [s2[1]]]),
+    svg: compound2([[s1[0]], [s1[1], s2[0]], [s2[1]]], { job }),
     why: `Overall ratio = ${k1} × ${s2[1] / s2[0]} = ${k}:1. Output = ${R} ÷ ${k} = ${out} rpm.` };
 });
 Gn('r304', 3, 'Direction in a compound train', r => {
   const n = r.int(2, 3), d = r.pick(['cw', 'ccw']), st = []; for (let i = 0; i < n; i++) st.push(r.pick(PAIRS));
   const axles = [[st[0][0]]]; st.forEach(([a, b], i) => axles.push(i < n - 1 ? [b, st[i + 1][0]] : [b]));
-  const out = n % 2 ? OPP(d) : d, dirs = { 0: d }; dirs[n] = '?';
-  return { q: `This compound train has <b>${n} stages</b>. Gears on the same axle are locked together. The motor turns <b>${NAME[d]}</b>. Which way does the output turn?`,
+  const out = n % 2 ? OPP(d) : d, dirs = { 0: d }, job = r.pick(OUTS); dirs[n] = '?';
+  return { q: `This compound train has <b>${n} stages</b>. Gears on the same axle are locked together. The motor turns <b>${NAME[d]}</b>. Which way does the ${job} (the output) turn?`,
     ans: CAP[out], wrong: [CAP[OPP(out)], 'It depends on the gear sizes', 'It cannot turn'],
-    svg: compound2(axles, { dirs, spin: d }),
+    svg: compound2(axles, { dirs, spin: d, job }),
     why: `Only meshes flip the direction; gears locked on one axle keep it. There ${n === 1 ? 'is 1 mesh' : `are ${n} meshes`}, so the output turns ${NAME[out]}.` };
 });
 Gn('r305', 3, 'Choose gears for a ratio', r => {
   const red = PAIRS.filter(([a, b]) => b > a), [a, b] = r.pick(red), v = b / a, target = rat(b, a);
   const others = r.shuffle(red.filter(([x, y]) => Math.abs(y / x - v) > 1e-9));
-  const str = ([x, y]) => `${x}T driver → ${y}T driven`, ans = str([a, b]);
+  const str = ([x, y]) => `${x}T motor gear → ${y}T wheel gear`, ans = str([a, b]);
   return { q: `Using ${KITLIST}, which pair makes a <b>${target}</b> reduction?`,
     ans, wrong: W(ans, [str([b, a]), ...others.map(str)]), svg: kitPic(KIT),
-    why: `Ratio = driven ÷ driver = ${b} ÷ ${a}, which simplifies to ${target}. Watch the order: the bigger gear must be the driven gear for a reduction.` };
+    why: `Ratio = driven ÷ driver = ${b} ÷ ${a}, which simplifies to ${target}. Watch the order: the bigger gear must be the wheel gear (driven) for a reduction.` };
 });
 Gn('r306', 3, 'Size the driven gear', r => {
   let a, b, R, out; do { a = r.pick([12, 24, 36]); b = r.pick(KIT); R = r.pick([60, 120]); out = R * a / b; } while (b === a || out % 1);
   const ans = `${b}T`;
-  return { q: `The motor spins a <b>${a}T</b> gear at <b>${R} rpm</b>. You need the output to turn at <b>${out} rpm</b>. Which driven gear do you need?`,
+  return { q: `The motor spins a <b>${a}T</b> gear at <b>${R} rpm</b>. You need the wheel to turn at <b>${out} rpm</b>. Which wheel gear (driven) do you need?`,
     ans, wrong: r.shuffle(KIT.filter(x => x !== b)).slice(0, 3).map(x => x + 'T'),
-    svg: gearRow([{ t: a, top: `motor, ${R} rpm`, spin: 'cw', speed: 2 }, { t: 36, label: '?', top: `need ${out} rpm` }]),
+    svg: gearRow([{ t: a, top: `motor gear, ${R} rpm`, spin: 'cw', speed: 2 }, { t: 36, label: '?', top: `wheel gear, need ${out} rpm` }]),
     why: `You need ratio ${R} ÷ ${out} = ${fmt(R / out)}. Driven teeth = driver teeth × ratio = ${a} × ${fmt(R / out)} = ${b}T.` };
 });
 Gn('r307', 3, 'Simple train ratio', r => {
   let g; do { const n = r.int(3, 4); g = []; for (let i = 0; i < n; i++) g.push(r.pick(KIT)); } while (g[0] === g[g.length - 1] || g.some((t, i) => i && t === g[i - 1]));
   const n = g.length, first = g[0], last = g[n - 1], ans = rat(last, first);
   const sum = g.slice(1).reduce((x, y) => x + y, 0);
-  return { q: `${n} gears are meshed in a row: <b>${g.map(t => t + 'T').join(' → ')}</b> (the ${first}T is the driver). What is the overall gear ratio (output : driver), in simplest form?`,
+  return { q: `${n} gears are meshed in a row: <b>${g.map(t => t + 'T').join(' → ')}</b> (the ${first}T is the motor gear, the driver; the ${last}T is the wheel gear, the output). What is the overall gear ratio (wheel : motor gear), in simplest form?`,
     ans, wrong: W(ans, [rat(first, last), rat(g[1], g[0]), rat(last, g[n - 2]), rat(sum, first), rat(g.slice(1, -1).reduce((x, y) => x * y, last), first), rat(last * 2, first), rat(last, first * 2), rat(last * 3, first)]),
-    svg: gearRow(g.map((t, i) => ({ t, top: i === 0 ? 'driver' : i === n - 1 ? 'output' : 'idler', spin: i === 0 ? 'cw' : '', speed: 2 })), { width: 600 }),
+    svg: gearRow(g.map((t, i) => ({ t, top: i === 0 ? 'motor gear' : i === n - 1 ? 'wheel gear' : 'idler', spin: i === 0 ? 'cw' : '', speed: 2 })), { width: 600 }),
     why: `In a simple train the middle gears are idlers, so only the first and last gears matter: ${last}:${first} = ${ans}.` };
 });
 S('r308', 3, 'Why compound trains', 'Why do robot builders use a compound gear train instead of one huge gear to get a big reduction?',
@@ -464,7 +465,7 @@ S('r311', 3, 'Doubling the reduction', 'You double the gear reduction on your dr
   'Speed and torque trade off. Twice the reduction = half the speed and twice the torque.');
 S('r312', 3, 'Idler for torque?', 'Your teammate adds a big <b>60T idler</b> between a 12T motor gear and a 36T wheel gear "to get more torque." What actually happens?',
   'The torque stays the same; only the wheel\'s direction changes', ['The torque goes up 5 times', 'The torque goes up 60 times', 'The wheel stops turning'],
-  () => gearRow([{ t: 12, top: 'motor', spin: 'cw', speed: 1.5 }, { t: 60, top: 'idler' }, { t: 36, top: 'wheel' }]),
+  () => gearRow([{ t: 12, top: 'motor gear', spin: 'cw', speed: 1.5 }, { t: 60, top: 'idler' }, { t: 36, top: 'wheel gear' }]),
   'An idler does not change the ratio. It is still 36 ÷ 12 = 3:1, the same torque as without the idler. The wheel just turns the other way.');
 
 /* =====================================================================
@@ -473,13 +474,13 @@ S('r312', 3, 'Idler for torque?', 'Your teammate adds a big <b>60T idler</b> bet
 Gn('r401', 4, 'Multi-stage speed + direction', r => {
   const n = r.pick([2, 3]); const st = []; for (let i = 0; i < n; i++) st.push(r.pick(INT_RED));
   const ks = st.map(([a, b]) => b / a), k = ks.reduce((x, y) => x * y, 1), base = r.pick([1, 2, 3, 4, 5, 6, 10]), R = base * k;
-  const d = r.pick(['cw', 'ccw']), out = n % 2 ? OPP(d) : d;
+  const d = r.pick(['cw', 'ccw']), out = n % 2 ? OPP(d) : d, job = r.pick(OUTS);
   const axles = [[st[0][0]]]; st.forEach(([a, b], i) => axles.push(i < n - 1 ? [b, st[i + 1][0]] : [b]));
   const dirs = { 0: d }; dirs[n] = '?';
   const ans = `${base} rpm, ${NAME[out]}`;
-  return { q: `A compound train has ${n} stages (${st.map(([a, b], i) => `stage ${i + 1}: ${a}T drives ${b}T`).join('; ')}). Each driven gear shares an axle with the next stage's driver. The input turns <b>${R} rpm ${NAME[d]}</b>. What are the output speed and direction?`,
+  return { q: `A compound train has ${n} stages (${st.map(([a, b], i) => `stage ${i + 1}: ${a}T drives ${b}T`).join('; ')}). Each driven gear shares an axle with the next stage's driver. The motor turns <b>${R} rpm ${NAME[d]}</b>. What are the speed and direction of the ${job} (the output)?`,
     ans, wrong: W(ans, [`${base} rpm, ${NAME[OPP(out)]}`, `${fmt(R / ks[0])} rpm, ${NAME[out]}`, `${fmt(R / ks[0])} rpm, ${NAME[OPP(out)]}`, `${R * k} rpm, ${NAME[out]}`]),
-    svg: compound2(axles, { dirs, spin: d }),
+    svg: compound2(axles, { dirs, spin: d, job }),
     why: `Ratio = ${ks.join(' × ')} = ${k}:1, so ${R} ÷ ${k} = ${base} rpm. ${n} meshes flip the direction ${n} times, so it turns ${NAME[out]}.` };
 });
 Gn('r402', 4, 'Find the missing gear', r => {
@@ -502,9 +503,9 @@ S('r404', 4, 'Explain a pushing match', 'Robot A drives with <b>36T → 36T</b>.
   'Robot A is 1:1. Robot B is 36 ÷ 12 = 3:1: three times the torque (wins pushing) and one third the speed (slower across the field).');
 Gn('r405', 4, 'Turns through two stages', r => {
   const [a1, b1] = r.pick(INT_RED), [a2, b2] = r.pick(INT_RED), k1 = b1 / a1, k2 = b2 / a2, out = r.pick([1, 2, 3, 4, 5, 10]), N = out * k1 * k2, ans = TN(out);
-  return { q: `The motor gear (<b>${a1}T</b>) makes <b>${N} turns</b>. It drives a <b>${b1}T</b> gear. A <b>${a2}T</b> gear on the same axle as the ${b1}T drives a <b>${b2}T</b> gear. How many turns does the <b>last gear</b> (the ${b2}T at the end of the train) make?`,
+  return { q: `The motor gear (<b>${a1}T</b>) makes <b>${N} turns</b>. It drives a <b>${b1}T</b> gear. A <b>${a2}T</b> gear on the same axle as the ${b1}T drives a <b>${b2}T</b> gear. How many turns does the <b>wheel gear</b> (the ${b2}T at the end of the train, the output) make?`,
     ans, wrong: W(ans, [TN(fmt(N / k1)), TN(fmt(N / k2)), TN(fmt(N / (k1 + k2), 1)), TN(N * k1 * k2), TN(out * 2), TN(out + 1), TN(N)]),
-    svg: compound2([[a1], [b1, a2], [b2]]),
+    svg: compound2([[a1], [b1, a2], [b2]], { job: 'wheel' }),
     why: `Overall ratio = ${k1} × ${k2} = ${k1 * k2}:1. ${N} ÷ ${k1 * k2} = ${TN(out)}.` };
 });
 Gn('r406', 4, 'Speed-up for a flywheel', r => {
@@ -521,7 +522,7 @@ S('r407', 4, 'Plan a gearing test', 'Your arm with <b>12T → 24T</b> is too wea
 Gn('r408', 4, 'Removing a stage', r => {
   const [a, b] = r.pick(INT_RED), k = b / a, m = r.pick([2, 3]);
   const ans = `${k} times faster, with 1/${k} of the torque`;
-  return { q: `A compound train uses <b>${m} stages</b> of <b>${a}T → ${b}T</b>. You remove one stage, leaving ${m - 1}. Same motor. Compared with before, the output now turns…`,
+  return { q: `A compound train uses <b>${m} stages</b> of <b>${a}T → ${b}T</b>. You remove one stage, leaving ${m - 1}. Same motor. Compared with before, the output (the wheel) now turns…`,
     ans, wrong: [`${k * k} times faster, with 1/${k * k} of the torque`, `${k} times slower, with ${k} times the torque`, `${k ** m} times faster, with the same torque`],
     svg: compound2(m === 2 ? [[a], [b, a], [b]] : [[a], [b, a], [b, a], [b]]),
     why: `Each ${a}T → ${b}T stage is ${k}:1. Removing one takes away a ×${k} reduction: ${k} times the speed, 1/${k} of the torque.` };
