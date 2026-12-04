@@ -213,5 +213,49 @@
   function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
   function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  /* ---------- send results to Mr. Brown's Google Sheet (Apps Script web app) ----------
+     Each finished exam posts one row. Unsent rows wait in this browser and are retried, so a dropped
+     connection loses nothing. The code is still shown as a backup. Same as sheet.js in Classroom CAD. */
+  const SHEET_URL = ''; // paste the Apps Script web app address (ends in /exec); empty = don't send
+  const SQ = 'fx-sheet-queue', SS = 'fx-sheet-sent';
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  async function postRow(row) {
+    const r = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(row) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'not saved');
+  }
+  let flushing = null;
+  function flushResults() {
+    if (!SHEET_URL || flushing) return flushing || Promise.resolve();
+    flushing = (async () => {
+      for (const row of lsGet(SQ, [])) {
+        try {
+          await postRow(row);
+          lsSet(SQ, lsGet(SQ, []).filter(x => x.code !== row.code));
+          lsSet(SS, lsGet(SS, []).concat(row.code).slice(-50));
+        } catch (e) { /* stays in the queue */ }
+      }
+    })().finally(() => { flushing = null; });
+    return flushing;
+  }
+  // row: {exam, name, period, score, details, attempt, minutes, start, code}
+  function queueResult(row) {
+    if (!SHEET_URL || !row || !row.code || lsGet(SS, []).includes(row.code)) return;
+    const q = lsGet(SQ, []).filter(x => x.code !== row.code);
+    q.push(Object.assign({}, row, { start: row.start ? new Date(row.start).toISOString() : '', page: location.href.split('?')[0] }));
+    lsSet(SQ, q);
+  }
+  // Show "sent" / "sending" in el for this code, retrying every 20 s until it is in the Sheet.
+  function watchResult(code, el, msgs) {
+    const M = Object.assign({ sent: '✓ Your result was sent to Mr. Brown. Keep the code below as a backup.', wait: 'Sending your result to Mr. Brown… If this does not change to ✓, turn in the code below.' }, msgs || {});
+    if (!SHEET_URL || !el) { if (el) el.hidden = true; return; }
+    const show = () => { const ok = lsGet(SS, []).includes(code); el.hidden = false; el.textContent = ok ? M.sent : M.wait; el.className = (el.className.replace(/\s*sheet-(ok|wait)/g, '') + (ok ? ' sheet-ok' : ' sheet-wait')).trim(); return ok; };
+    if (show()) return;
+    const tick = () => flushResults().then(() => { if (!show()) setTimeout(tick, 20000); });
+    tick();
+  }
+  if (typeof window !== 'undefined' && window.localStorage) setTimeout(flushResults, 1500); // anything left from before
+
+  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, SHEET_URL, queueResult, flushResults, watchResult, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

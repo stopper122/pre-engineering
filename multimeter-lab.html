@@ -208,7 +208,7 @@ details summary{cursor:pointer;font-weight:700}
 
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=12"></script>
+<script src="final-exam/core.js?v=13"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -801,6 +801,7 @@ function examSubmit(){
 function examFinish(){
   X.stage='done'; X.end=Date.now(); X.score=FX.score(X.items,FX.CIRCUIT_GUESS);
   X.code=FX.encodePractical({kind:1,name:X.name,period:X.period,start:X.start,end:X.end,leaves:X.leaves,attempt:X.attempt,score:X.score,items:X.items});
+  FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map((it,i)=>'Fault '+(i+1)+' L'+it.lv+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
   xsave(); examDone();
 }
 function examDone(){
@@ -808,9 +809,11 @@ function examDone(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Circuit Practical · Finished</span>
   <h2>Nice work, ${xesc(X.name.split(', ')[1]||X.name)}.</h2>
   <p>Copy this whole code and turn it in where Mr. Brown tells you. A changed code won't work.</p>
+  <p class="note" id="xsheet" hidden style="font-weight:600;color:var(--ink)"></p>
   <div class="xcode" id="xcodeOut">${X.code}</div>
   <div class="row"><button class="btn primary" id="xcopy" type="button">Copy code</button><span class="note" id="xcopied"></span></div>
   <details><summary class="note">${XLOCK?'Teacher: reset this computer':'Start a new attempt (testing mode)'}</summary><div class="rows" style="margin-top:8px">${XLOCK?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
+  FX.watchResult(X.code,$('xsheet'));
   $('xcopy').onclick=()=>copyText(X.code,$('xcopied'));
   $('xreset').onclick=async()=>{ let h=''; try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fx-teacher|'+$('xpin').value.trim())); h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
     if(XLOCK&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };

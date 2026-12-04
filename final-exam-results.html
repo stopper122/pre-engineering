@@ -99,7 +99,7 @@ tr.flag td{background:var(--warn-soft)}
 
   <section class="panel">
     <h2>2. Paste result codes</h2>
-    <p class="muted small">Paste codes from anywhere: a Google Form response column, Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
+    <p class="muted small">Results also arrive in your results Google Sheet by themselves (script: <a href="final-exam/sheet-script.gs" style="color:var(--accent)">sheet-script.gs</a>). To combine them here, copy the whole <b>Result code</b> column from the Sheet and paste it below. Paste codes from anywhere else too: Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
     <textarea id="paste" placeholder="FX04001-…"></textarea>
     <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
   </section>
@@ -130,7 +130,7 @@ tr.flag td{background:var(--warn-soft)}
 </main>
 
 <script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=12"></script>
+<script src="final-exam/core.js?v=13"></script>
 <script>
 (function(){
 'use strict';

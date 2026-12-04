@@ -87,7 +87,7 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 
 
 <script src="final-exam/bank.js?v=12"></script>
-<script src="final-exam/core.js?v=12"></script>
+<script src="final-exam/core.js?v=13"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script>
 (function(){
@@ -250,6 +250,10 @@ function renderQ(){
 function finish(){
   S.end = Date.now(); S.stage='done'; S.cur=null;
   S.code = FX.encodeResult(S);
+  const sc = S.parts.slice(0, NUM_PARTS).map(p => FX.score(p.resp));
+  FX.queueResult({ exam: 'Written', name: S.name, period: S.period, score: Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10)/10,
+    details: FX.PARTS.slice(0, NUM_PARTS).map((P,i)=>P.name+' '+sc[i].toFixed(1)).join(', '), attempt: S.attempt,
+    minutes: Math.round((S.end - S.start)/60000), start: S.start, code: S.code });
   save(); render(); scrollTo(0,0);
 }
 
@@ -265,6 +269,7 @@ function renderDone(){
   <section class="panel">
     <h2>Your result code</h2>
     <p>Copy this whole code and turn it in where Mr. Brown tells you. Do not change it; a changed code will not work.</p>
+    <p class="notice" id="sheetStatus" hidden></p>
     <div class="code" id="code">${S.code}</div>
     <div class="actions"><button id="copy">Copy code</button><span class="muted small" id="copied"></span></div>
     <div class="notice">Keep this page open until Mr. Brown says your code has been turned in.</div>
@@ -276,6 +281,7 @@ function renderDone(){
         <div><button class="secondary" id="reset">Reset</button></div><p class="err" id="perr"></p>
       </div></details>
   </section>`;
+  FX.watchResult(S.code, document.getElementById('sheetStatus'));
   document.getElementById('copy').onclick = async () => {
     try { await navigator.clipboard.writeText(S.code); document.getElementById('copied').textContent='Copied.'; }
     catch(e){ const r=document.createRange(); r.selectNodeContents(document.getElementById('code')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById('copied').textContent='Selected. Press Ctrl+C to copy.'; }
