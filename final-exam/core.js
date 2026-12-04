@@ -207,9 +207,11 @@
   const bestShown = list => list.reduce((m, it) => Math.max(m, cadDemo(it.lv, it.x & 7)), 0);
   function cadScore(items) { const p = items.filter(it => !(it.x & 8)), a = items.filter(it => it.x & 8); return a.length ? Math.round((bestShown(p) + bestShown(a)) / 2 * 10) / 10 : bestShown(p); }
   function cadParts(items) { return { parts: bestShown(items.filter(it => !(it.x & 8))), asm: items.some(it => it.x & 8) ? bestShown(items.filter(it => it.x & 8)) : null }; }
+  // Which of the 6 versions of a level (key 'F2', 'A3', ...) a student got. Same as examVariant in Classroom CAD.
+  function examVariant(name, start, key) { return hash32(`${String(name).slice(0, 40)}|${Math.max(0, Math.round(+start / 60000 - EPOCH))}|${key}`) % 6 + 1; }
   // 4-digit start code for a given date (YYYY-MM-DD), changes daily
   function startCode(dateStr) { const B = loadBank(); return String(hash32(B.secret + '|start|' + dateStr) % 9000 + 1000); }
   function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);
