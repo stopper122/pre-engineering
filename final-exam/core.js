@@ -164,6 +164,14 @@
   const PRAC_SECRET = 'pe-practical-2026-q7';
   const PRAC_KINDS = { 1: 'Circuit practical', 2: 'SolidWorks practical' };
   const CIRCUIT_GUESS = 0.05;
+  // Circuit practical: measurement tasks (x >= 8, one per level) score 1 point each (0-4); faults use the adaptive estimate.
+  // Final circuit score = average of the two. Codes without measurement tasks (before 2026-12-03) are faults only.
+  function circuitScore(items) {
+    const m = items.filter(it => it.x & 8), f = items.filter(it => !(it.x & 8));
+    if (!m.length) return score(f, CIRCUIT_GUESS);
+    return Math.round((m.filter(it => it.ok).length + score(f, CIRCUIT_GUESS)) / 2 * 10) / 10;
+  }
+  function circuitParts(items) { const m = items.filter(it => it.x & 8); return { meas: m.length ? m.filter(it => it.ok).length : null, faults: score(items.filter(it => !(it.x & 8)), CIRCUIT_GUESS) }; }
   // st: {kind, name, period, start, end, leaves, attempt, score (0-4), items:[{lv, ok, x}]}  x = 0-15 extra (fault # or rubric)
   function encodePractical(st) {
     const name = Array.from(new TextEncoder().encode(String(st.name).slice(0, 40)));
@@ -195,7 +203,7 @@
     const h = hash32(PRAC_SECRET + by.slice(0, i).join(','));
     const chk = [(h >>> 16) & 255, (h >>> 8) & 255, h & 255];
     if (by.length < i + 3 || chk.some((c, k) => c !== by[i + k]) || out.version !== 1) out.valid = false;
-    if (out.kind === 1 && Math.abs(score(out.items, CIRCUIT_GUESS) - out.score) > 0.051) out.valid = false;
+    if (out.kind === 1 && Math.abs(circuitScore(out.items) - out.score) > 0.051) out.valid = false;
     if (out.kind === 2 && Math.abs(cadScore(out.items) - out.score) > 0.051) out.valid = false;
     return out;
   }
@@ -257,5 +265,5 @@
   }
   if (typeof window !== 'undefined' && window.localStorage) setTimeout(flushResults, 1500); // anything left from before
 
-  G.FX = { qseed, PARTS, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, SHEET_URL, queueResult, flushResults, watchResult, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { qseed, PARTS, circuitScore, circuitParts, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, SHEET_URL, queueResult, flushResults, watchResult, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

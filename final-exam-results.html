@@ -129,8 +129,8 @@ tr.flag td{background:var(--warn-soft)}
   <p class="small"><a href="index.html" style="color:var(--accent)">← Pre-Engineering Resources</a></p>
 </main>
 
-<script src="final-exam/bank.js?v=13"></script>
-<script src="final-exam/core.js?v=14"></script>
+<script src="final-exam/bank.js?v=14"></script>
+<script src="final-exam/core.js?v=15"></script>
 <script>
 (function(){
 'use strict';
@@ -168,12 +168,19 @@ const ALLCOLS = [['g','Gears (written)'],['s','SolidWorks (written)'],['e','Elec
 const COLS = ALLCOLS.filter(([k]) => WEIGHTS[k] > 0); // only parts that count right now
 { const tot = COLS.reduce((a,[k]) => a + WEIGHTS[k], 0);
   document.getElementById('head').innerHTML = '<th>Student</th><th>Per.</th>' + COLS.map(([,n]) => `<th>${n}</th>`).join('') + '<th>Final</th><th>%</th><th>Flags</th>';
-  document.getElementById('wnote').textContent = 'Final = ' + COLS.map(([k,n]) => `${n} ${Math.round(WEIGHTS[k]/tot*1000)/10}%`).join(' + ') + '. The SolidWorks practical is the average of the best part level and the best assembly level. A missing part is left out and flagged. % = final ÷ 4.'; }
+  document.getElementById('wnote').textContent = 'Final = ' + COLS.map(([k,n]) => `${n} ${Math.round(WEIGHTS[k]/tot*1000)/10}%`).join(' + ') + '. The circuit practical is the average of measuring (1 point per task, 0-4) and troubleshooting (0-4). The SolidWorks practical is the average of the best part level and the best assembly level. A missing part is left out and flagged. % = final ÷ 4.'; }
 const CK_LABELS = {
   1: ['Blown bulb L1','Blown bulb L2','Blown bulb L3','Blown bulb L4','S2 won\'t turn on','S3 won\'t turn on'],
   2: ['Open wire TP6–TP7','Open wire TP11–TP12','Open L1 socket','Open L3 socket','Open battery lead','S2 won\'t turn off','S3 won\'t turn off'],
   3: ['Shorted L2 socket','Shorted L1 socket','Wrong bulb L4 (12 V)','Wrong bulb L3 (12 V)','Weak battery (10 Ω inside)'],
   4: ['Corroded splice TP7–TP8 (47 Ω)','Bad L3 socket (22 Ω)','Bad L1 socket (15 Ω)','Bad wire TP11–TP12 (33 Ω)','Worn-out batteries (4.6 V)','Bad wire TP6–TP7 (27 Ω)']
+};
+// Circuit practical measurement tasks (items with x >= 8), same order as MPOOL in multimeter-lab.html.
+const CK_MEAS = {
+  1: ['Voltage of the battery (TP1–COM)','Voltage across L1','Voltage across L2','Voltage across L3','Voltage across L4'],
+  2: ['Resistance of bulb L1','Resistance of bulb L2','Resistance of bulb L3','Resistance of bulb L4'],
+  3: ['Current through J2 (DCA 200m)','Current through J3 (DCA 200m)','Current through J4 (DCA 200m)'],
+  4: ['Current through J1 (5A, 5ADC jack)']
 };
 const keyOf = (name, period) => String(name||'').toLowerCase().replace(/[^a-z,]/g,'') + '|' + period;
 const when = d => d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -233,7 +240,7 @@ function review(x){
 function detailHTML(r){
   const out = [];
   if (r.w) out.push(`<div class="muted small">Written: started ${when(r.w.start)}, ${r.w.minutes} min</div>` + r.w.parts.filter(p => p.resp.length).map(p => `<div><b>${p.name}</b> <span class="muted">(levels: ${p.resp.map(x=>x.lv+(x.ok?'✓':'✗')).join(' ')})</span><ol>${p.resp.map(x=>`<li>${review(x)}</li>`).join('')}</ol></div>`).join('') + (r.w.seed == null ? '<p class="muted small">This code was made before answer review was added, so only right/wrong is shown. Retake to see full questions.</p>' : ''));
-  if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
+  if (r.c) out.push(`<div><b>Circuit practical</b> <span class="muted">(started ${when(r.c.start)}, ${r.c.minutes} min)${(cp => cp.meas != null ? ' · measuring ' + cp.meas + '/4 · troubleshooting ' + cp.faults.toFixed(1) : ' · (older code: troubleshooting only)')(FX.circuitParts(r.c.items))}</span><ol>${r.c.items.map(x=>`<li><span class="${x.ok?'good':'bad'}">${x.ok?'✓':'✗'}</span> L${x.lv} · ${x.x & 8 ? 'Measure: ' + esc((CK_MEAS[x.lv]||[])[x.x & 7]||'?') : 'Fault: ' + esc((CK_LABELS[x.lv]||[])[x.x]||'?')}</li>`).join('')}</ol></div>`);
   if (r.d) { const cp = FX.cadParts(r.d.items);
     out.push(`<div><b>SolidWorks practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min) · parts ${cp.parts.toFixed(1)}${cp.asm != null ? ' · assembly ' + cp.asm.toFixed(1) : ' · (older code: parts only)'}</span><ol>${r.d.items.map(x => (x.x & 8) && x.lv === 1 && (x.x & 7) === 0 && r.d.items.filter(y => y.x & 8).length === 1 ? '<li>Assembly round not reached → 0</li>' : `<li>${x.x & 8 ? 'Assembly' : 'Part drawing'} Level ${x.lv} <span class="muted">(${x.x & 8 ? 'A' : 'F'}${x.lv} version ${FX.examVariant(r.d.name, r.d.start, (x.x & 8 ? 'A' : 'F') + x.lv)})</span>: rubric <b>${x.x & 7}</b>/4 → shows level ${FX.cadDemo(x.lv, x.x & 7)}</li>`).join('')}</ol></div>`); }
   return out.join('');

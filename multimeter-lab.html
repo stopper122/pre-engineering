@@ -170,8 +170,8 @@ details summary{cursor:pointer;font-weight:700}
 
     <div id="tab-diag" class="rows" hidden>
       <p class="note" id="diagIntro"></p>
-      <div class="row"><label for="ansLoc">Where is it?</label><select id="ansLoc"></select></div>
-      <div class="row"><label for="ansType">What kind?</label><select id="ansType"></select></div>
+      <div class="row" id="locRow"><label for="ansLoc">Where is it?</label><select id="ansLoc"></select></div>
+      <div class="row" id="typeRow"><label for="ansType">What kind?</label><select id="ansType"></select></div>
       <div class="row"><button class="btn primary" id="checkBtn" type="button">Check my answer</button><span class="note" id="tries"></span></div>
       <div id="ansMsg" class="msg" hidden></div>
       <div id="practiceBox" class="rows">
@@ -207,8 +207,8 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
-<script src="final-exam/bank.js?v=13"></script>
-<script src="final-exam/core.js?v=14"></script>
+<script src="final-exam/bank.js?v=14"></script>
+<script src="final-exam/core.js?v=15"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -724,7 +724,9 @@ function loadScenario(c,code){ cfg=c; scenarioCode=code; practice=false; student
 
 
 // ---------- final exam practical mode (?exam=1) ----------
-// Five rounds, one hidden fault each. Right diagnosis -> next fault one level harder; wrong -> one easier.
+// Part 1: four measurement tasks on a working board (one per level: voltage, resistance, branch current, total current).
+// Part 2: five rounds, one hidden fault each. Right diagnosis -> next fault one level harder; wrong -> one easier.
+// Measurement items are stored with x = 8 + task number (faults use x < 8). The score uses all items together.
 // The result is a signed CK- code the student turns in; Mr. Brown pastes it into final-exam-results.html.
 const EXAM=new URLSearchParams(location.search).has('exam')&&!!window.FX;
 const XROUNDS=5, XKEY='pe-circuit-final-v1', XATT='pe-circuit-final-attempts';
@@ -736,6 +738,40 @@ const XPOOL={
  3:[c=>{c.bulb.L2='short'},c=>{c.bulb.L1='short'},c=>{c.bulb.L4='12v'},c=>{c.bulb.L3='12v'},c=>{c.Rint=10}],
  4:[c=>{c.seg.w78=47},c=>{c.seg.sock3=22},c=>{c.seg.sock1=15},c=>{c.seg.w1112=33},c=>{c.V=4.6;c.Rint=3},c=>{c.seg.w67=27}]
 };
+// Measurement tasks (Jason 2026-12-03: students set the meter and take the real reading instead of written meter-setup questions).
+const XMEAS=4;
+const MPOOL={
+ 1:[{t:'v',a:'TP1',b:'COM',what:'the battery (TP1 to COM)'},{t:'v',a:'TP5',b:'TP6',what:'bulb L1'},{t:'v',a:'TP8',b:'COM',what:'bulb L2'},{t:'v',a:'TP10',b:'COM',what:'bulb L3'},{t:'v',a:'TP12',b:'COM',what:'bulb L4'}],
+ 2:[{t:'r',bulb:'L1'},{t:'r',bulb:'L2'},{t:'r',bulb:'L3'},{t:'r',bulb:'L4'}],
+ 3:[{t:'i',j:'J2'},{t:'i',j:'J3'},{t:'i',j:'J4'}],
+ 4:[{t:'i',j:'J1'}]
+};
+const isMeas=it=>!!(it.x&8);
+const mTask=it=>MPOOL[it.lv][it.x&7];
+function mText(m){ return m.t==='v'?`Measure the <b>voltage</b> across ${m.what}.`:m.t==='r'?`Measure the <b>resistance</b> of bulb <b>${m.bulb}</b> by itself (cold, out of the circuit).`:`Measure the <b>current</b> flowing through jumper <b>${m.j}</b>.`; }
+function mPlain(m){ return m.t==='v'?'Voltage across '+m.what:m.t==='r'?'Resistance of bulb '+m.bulb:'Current through '+m.j; }
+// What a correct setup should read, with every switch on and the other jumpers in.
+function mExpected(m){
+  if(m.t==='r') return LAMPS.ok.Rc;
+  const keepSw={...run.sw}, keepJ={...run.jump};
+  for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
+  let v;
+  if(m.t==='v'){ const s=solve(null); v=Math.abs((s.V[m.a]||0)-(s.V[m.b]||0)); }
+  else { run.jump[m.j]=false; const e={a:JPOS[m.j][0],b:JPOS[m.j][1],R:.01,id:'meter'}; const s=solve(e); v=Math.abs(s.cur(e)); }
+  Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); return v;
+}
+// Graded from the live meter: right function, right place, a real reading (not over range) within 5% of the true value.
+function mGrade(m){
+  const p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
+  if(!run.on||!d||d===OVER||isNaN(parseFloat(d))) return false;
+  const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
+  const val=Math.abs(parseFloat(d))/(p.mul||1);
+  if(m.t==='v'){ if(p.k!=='dcv'||run.jack!=='vma'||!on(m.a,m.b)) return false; if(!SWS.every(k=>run.sw[k])||!JUMPS.every(j=>run.jump[j])) return false; }
+  if(m.t==='r'){ if(p.k!=='ohm'||run.jack!=='vma'||!on('BA','BB')||!run.bench||run.bench.home!==m.bulb) return false; }
+  if(m.t==='i'){ if(p.k!=='dca'||!on(JPOS[m.j][0],JPOS[m.j][1])||run.jump[m.j]||!SWS.every(k=>run.sw[k])||!JUMPS.every(j=>j===m.j||run.jump[j])) return false; }
+  const want=mExpected(m); return want>0&&Math.abs(val-want)<=Math.max(.05*want,Math.pow(10,-(p.dec||0))/(p.mul||1));
+}
+const nMeas=()=>X.items.filter(isMeas).length, nFault=()=>X.items.filter(it=>!isMeas(it)).length;
 let X=null;
 const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function xpack(o){ const s=unescape(encodeURIComponent(JSON.stringify(o))); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return btoa(t); }
@@ -745,21 +781,27 @@ function xload(){ try{ const v=localStorage.getItem(XKEY); return v?xunpack(v):n
 function xov(html){ $('xbox').innerHTML=html; $('xov').hidden=!html; }
 function examIntro(){
   if(!X||X.stage!=='round'){ $('diagIntro').textContent=''; return; }
-  $('diagIntro').innerHTML=`<b>Final practical, fault ${X.items.length+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
+  const meas=X.cur&&isMeas(X.cur);
+  $('locRow').hidden=meas; $('typeRow').hidden=meas; $('checkBtn').textContent=meas?'Lock in this reading':'Submit diagnosis';
+  if(meas){ $('diagIntro').innerHTML=`<b>Part 1: Measure, task ${nMeas()+1} of ${XMEAS}.</b> ${mText(mTask(X.cur))} The board is working normally. Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it. You get <b>one</b> try per task.`;
+    $('checkBtn').disabled=false; $('tries').textContent=''; return; }
+  $('diagIntro').innerHTML=`<b>Part 2: Troubleshoot, fault ${nFault()+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
   $('checkBtn').disabled=false; $('ansLoc').disabled=false; $('ansType').disabled=false; $('tries').textContent='';
 }
 function examSetupBoard(){
-  const it=X.cur; cfg=DEF(); XPOOL[it.lv][it.x](cfg); cfg.check=false; cfg.count=true;
+  const it=X.cur; cfg=DEF(); if(!isMeas(it)) XPOOL[it.lv][it.x](cfg); cfg.check=false; cfg.count=true;
   resetBulbs(); for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
-  run.ptcTrip=false; run.fuse=true; run.probe={r:'TP1',b:'COM'}; run.sel='r';
+  run.ptcTrip=false; run.fuse=true; run.probe={r:null,b:null}; run.sel='r'; run.pos=POS.findIndex(p=>p.id==='dcv2000m'); run.jack='vma';
   logRows=[]; renderLog(); $('ansLoc').value=''; $('ansType').value=''; $('ansMsg').hidden=true;
-  $('examTag').hidden=false; $('examTag').textContent=`Final practical · Fault ${X.items.length+1} of ${XROUNDS} · ${X.name}`;
+  $('examTag').hidden=false; $('examTag').textContent=isMeas(it)?`Final practical · Measure ${nMeas()+1} of ${XMEAS} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
   examIntro(); showTab('diag'); update();
 }
 function examPick(){
-  const lv=FX.nextLevel(X.items,FX.CIRCUIT_GUESS);
-  const used=new Set(X.items.filter(i=>i.lv===lv).map(i=>i.x));
-  const r=FX.rng((X.seed+X.items.length*7919)>>>0);
+  if(nMeas()<XMEAS){ const lv=nMeas()+1, r=FX.rng((X.seed+lv*104729)>>>0); X.cur={lv,x:8+Math.floor(r()*MPOOL[lv].length)}; return; }
+  const F=X.items.filter(i=>!isMeas(i));
+  const lv=FX.nextLevel(F,FX.CIRCUIT_GUESS);
+  const used=new Set(F.filter(i=>i.lv===lv).map(i=>i.x));
+  const r=FX.rng((X.seed+F.length*7919)>>>0);
   let opts=XPOOL[lv].map((_,i)=>i).filter(i=>!used.has(i)); if(!opts.length) opts=XPOOL[lv].map((_,i)=>i);
   X.cur={lv,x:r.pick(opts)};
 }
@@ -776,14 +818,35 @@ function examStart(){
 function examStartScreen(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final</span>
   <h2>Circuit Practical</h2>
-  <p>You will troubleshoot <b>${XROUNDS}</b> boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>
-  <p class="note">You get one answer per fault, with no hints. Stay on this page: leaving it is counted.</p>
+  <p><b>Part 1, Measure:</b> ${XMEAS} tasks on a working board. Set up the meter yourself and take a real reading (voltage, resistance, and current).</p>
+  <p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>
+  <p class="note">You get one try per task and one answer per fault, with no hints. Stay on this page: leaving it is counted.</p>
   <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
   <div class="two"><label>Class period<select id="xper"><option value="">Choose…</option>${[1,2,3,4,5,6,7,8].map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label>${XLOCK?'<label>Start code<input id="xcode" inputmode="numeric" maxlength="4" autocomplete="off"></label>':'<span></span>'}</div>
   <p class="xerr" id="xerr"></p><div><button class="btn primary" id="xgo" type="button">Start the practical</button></div>`);
   $('xgo').onclick=examStart;
 }
+function examNext(msg){
+  if(nFault()>=XROUNDS){ examFinish(); return; }
+  examPick(); xsave();
+  const meas=isMeas(X.cur);
+  xov(`<h2>${msg}</h2><p>Next: ${meas?`measurement task ${nMeas()+1} of ${XMEAS}`:nFault()===0?`Part 2, Troubleshoot. Fault 1 of ${XROUNDS}`:`fault ${nFault()+1} of ${XROUNDS}`}. The board will be reset${meas?'':' with a new hidden problem'}.</p><div><button class="btn primary" id="xnext" type="button">Next</button></div>`);
+  $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
+}
+function examMeasure(){
+  const box=$('ansMsg'); box.hidden=false; const d=last.display&&last.display.val;
+  if(!run.on||!run.probe.r||!run.probe.b){ box.className='msg mid'; box.textContent='Turn the meter on and place both probes first.'; return; }
+  const shown=d===OVER?'1 (over range)':d;
+  box.className='msg mid'; box.innerHTML=`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
+  $('xno').onclick=()=>{ box.hidden=true; };
+  $('xyes').onclick=()=>{
+    compute(); const ok=mGrade(mTask(X.cur));
+    X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null; box.hidden=true;
+    examNext(`Reading ${nMeas()} locked in.`);
+  };
+}
 function examSubmit(){
+  if(X&&X.cur&&isMeas(X.cur)) return examMeasure();
   const loc=$('ansLoc').value, type=$('ansType').value, box=$('ansMsg'); box.hidden=false;
   if(!loc||!type){ box.className='msg mid'; box.textContent='Pick both where it is and what kind of problem it is.'; return; }
   const ln=LOCS.find(l=>l[0]===loc)[1], tn=TYPES.find(t=>t[0]===type)[1];
@@ -792,16 +855,13 @@ function examSubmit(){
   $('xyes').onclick=()=>{
     const ok=faults(cfg).some(f=>f.type===type&&(f.loc===loc||(type==='short'&&near(f.loc,loc))));
     X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null;
-    if(X.items.length>=XROUNDS){ examFinish(); return; }
-    examPick(); xsave();
-    xov(`<h2>Fault ${X.items.length} locked in.</h2><p>Next: fault ${X.items.length+1} of ${XROUNDS}. The board will be reset with a new hidden problem.</p><div><button class="btn primary" id="xnext" type="button">Next board</button></div>`);
-    $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
+    examNext(`Fault ${nFault()} locked in.`);
   };
 }
 function examFinish(){
-  X.stage='done'; X.end=Date.now(); X.score=FX.score(X.items,FX.CIRCUIT_GUESS);
+  X.stage='done'; X.end=Date.now(); X.score=FX.circuitScore(X.items);
   X.code=FX.encodePractical({kind:1,name:X.name,period:X.period,start:X.start,end:X.end,leaves:X.leaves,attempt:X.attempt,score:X.score,items:X.items});
-  FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map((it,i)=>'Fault '+(i+1)+' L'+it.lv+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
+  FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
   xsave(); examDone();
 }
 function examDone(){
