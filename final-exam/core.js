@@ -30,6 +30,12 @@
     p.forEach((x, i) => { m += x * GRID[i]; });
     return m;
   }
+  // How sure the estimate is: standard deviation of the ability curve (0-4 scale). Used to stop adaptive practicals.
+  function spread(resp, c) {
+    const p = posterior(resp, c); let m = 0, v = 0;
+    p.forEach((x, i) => { m += x * GRID[i]; }); p.forEach((x, i) => { v += x * (GRID[i] - m) ** 2; });
+    return Math.sqrt(v);
+  }
   function score(resp, c) { return Math.max(0, Math.min(4, Math.round(estimate(resp, c) * 10) / 10)); }
   function nextLevel(resp, c) {
     if (!resp.length) return 2;
@@ -164,15 +170,15 @@
   const PRAC_SECRET = 'pe-practical-2026-q7';
   const PRAC_KINDS = { 1: 'Circuit practical', 2: 'SolidWorks practical' };
   const CIRCUIT_GUESS = 0.05;
-  // Circuit practical: measurement tasks (x >= 8, one per level) score 1 point each (0-4); faults use the adaptive estimate.
-  // Final circuit score = average of the two (just the measuring points when there are no troubleshooting boards). Codes without measurement tasks (before 2026-12-03) are faults only.
+  // Circuit practical: measuring tasks (x >= 8) and troubleshooting faults (x < 8) are each scored with the adaptive
+  // estimate. Final circuit score = average of the two, or just the one that was given.
   function circuitScore(items) {
     const m = items.filter(it => it.x & 8), f = items.filter(it => !(it.x & 8));
     if (!m.length) return score(f, CIRCUIT_GUESS);
-    if (!f.length) return m.filter(it => it.ok).length; // measuring only (no troubleshooting boards)
-    return Math.round((m.filter(it => it.ok).length + score(f, CIRCUIT_GUESS)) / 2 * 10) / 10;
+    if (!f.length) return score(m, CIRCUIT_GUESS);
+    return Math.round((score(m, CIRCUIT_GUESS) + score(f, CIRCUIT_GUESS)) / 2 * 10) / 10;
   }
-  function circuitParts(items) { const m = items.filter(it => it.x & 8); return { meas: m.length ? m.filter(it => it.ok).length : null, faults: items.some(it => !(it.x & 8)) ? score(items.filter(it => !(it.x & 8)), CIRCUIT_GUESS) : null }; }
+  function circuitParts(items) { const m = items.filter(it => it.x & 8), f = items.filter(it => !(it.x & 8)); return { meas: m.length ? score(m, CIRCUIT_GUESS) : null, nMeas: m.length, faults: f.length ? score(f, CIRCUIT_GUESS) : null }; }
   // st: {kind, name, period, start, end, leaves, attempt, score (0-4), items:[{lv, ok, x}]}  x = 0-15 extra (fault # or rubric)
   function encodePractical(st) {
     const name = Array.from(new TextEncoder().encode(String(st.name).slice(0, 40)));
@@ -266,5 +272,5 @@
   }
   if (typeof window !== 'undefined' && window.localStorage) setTimeout(flushResults, 1500); // anything left from before
 
-  G.FX = { qseed, PARTS, circuitScore, circuitParts, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, SHEET_URL, queueResult, flushResults, watchResult, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
+  G.FX = { qseed, PARTS, spread, circuitScore, circuitParts, LEVEL_B, estimate, score, nextLevel, encodePractical, decodePractical, cadScore, cadDemo, cadParts, examVariant, SHEET_URL, queueResult, flushResults, watchResult, CIRCUIT_GUESS, PRAC_KINDS, rng, hash32, loadBank, render, pickItem, encodeResult, decodeResult, startCode, today };
 })(typeof window !== 'undefined' ? window : globalThis);

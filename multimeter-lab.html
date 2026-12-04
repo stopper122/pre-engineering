@@ -171,6 +171,7 @@ details summary{cursor:pointer;font-weight:700}
     <div id="tab-diag" class="rows" hidden>
       <p class="note" id="diagIntro"></p>
       <div class="row" id="locRow"><label for="ansLoc">Where is it?</label><select id="ansLoc"></select></div>
+      <div class="row" id="calcRow" hidden><label for="calcIn">Your answer</label><input id="calcIn" class="out" inputmode="decimal" autocomplete="off" style="flex:1;min-width:0"><span class="note" id="calcUnit"></span></div>
       <div class="row" id="typeRow"><label for="ansType">What kind?</label><select id="ansType"></select></div>
       <div class="row"><button class="btn primary" id="checkBtn" type="button">Check my answer</button><span class="note" id="tries"></span></div>
       <div id="ansMsg" class="msg" hidden></div>
@@ -208,7 +209,7 @@ details summary{cursor:pointer;font-weight:700}
 
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="final-exam/bank.js?v=14"></script>
-<script src="final-exam/core.js?v=16"></script>
+<script src="final-exam/core.js?v=17"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -739,40 +740,56 @@ const XPOOL={
  3:[c=>{c.bulb.L2='short'},c=>{c.bulb.L1='short'},c=>{c.bulb.L4='12v'},c=>{c.bulb.L3='12v'},c=>{c.Rint=10}],
  4:[c=>{c.seg.w78=47},c=>{c.seg.sock3=22},c=>{c.seg.sock1=15},c=>{c.seg.w1112=33},c=>{c.V=4.6;c.Rint=3},c=>{c.seg.w67=27}]
 };
-// Measurement tasks (Jason 2026-12-03: students set the meter and take the real reading instead of written meter-setup questions).
-const XMEAS=4;
-const MPOOL={
+// Measuring tasks (Jason 2026-12-03): students set the meter and take real readings instead of written meter-setup questions.
+// Adaptive like the written exam: start at level 2, one level up after a right answer and down after a wrong one,
+// and stop once the level is clear (XMIN to XMAX tasks), so the number of tasks differs per student.
+const XMIN=4, XMAX=10, XSURE=0.6; // stop when the ability estimate's spread is at most XSURE (about ±0.45 on 0-4)
+const MPOOL={ // x = 8 + index; keep in the same order as CK_MEAS in final-exam-results.html
  1:[{t:'v',a:'TP1',b:'COM',what:'the battery (TP1 to COM)'},{t:'v',a:'TP5',b:'TP6',what:'bulb L1'},{t:'v',a:'TP8',b:'COM',what:'bulb L2'},{t:'v',a:'TP10',b:'COM',what:'bulb L3'},{t:'v',a:'TP12',b:'COM',what:'bulb L4'}],
  2:[{t:'r',bulb:'L1'},{t:'r',bulb:'L2'},{t:'r',bulb:'L3'},{t:'r',bulb:'L4'}],
- 3:[{t:'i',j:'J2'},{t:'i',j:'J3'},{t:'i',j:'J4'}],
- 4:[{t:'i',j:'J1'}]
+ 3:[{t:'i',j:'J2'},{t:'i',j:'J3'},{t:'i',j:'J4'},{t:'i',j:'J3',off:['S2']},{t:'i',j:'J4',off:['S2']},{t:'i',j:'J2',off:['S3']}],
+ 4:[{t:'i',j:'J1'},{t:'i',j:'J1',off:['S2']},{t:'c',q:'R',bulb:'L3'},{t:'c',q:'R',bulb:'L1'},{t:'c',q:'P',bulb:'L4'},{t:'c',q:'P',bulb:'L2'}]
 };
+const BPOST={L1:['TP5','TP6'],L2:['TP8','COM'],L3:['TP10','COM'],L4:['TP12','COM']};
 const isMeas=it=>!!(it.x&8);
-const mTask=it=>MPOOL[it.lv][it.x&7];
-function mText(m){ return m.t==='v'?`Measure the <b>voltage</b> across ${m.what}.`:m.t==='r'?`Measure the <b>resistance</b> of bulb <b>${m.bulb}</b> by itself (cold, out of the circuit).`:`Measure the <b>current</b> flowing through jumper <b>${m.j}</b>.`; }
-function mPlain(m){ return m.t==='v'?'Voltage across '+m.what:m.t==='r'?'Resistance of bulb '+m.bulb:'Current through '+m.j; }
-// What a correct setup should read, with every switch on and the other jumpers in.
+const mTask=it=>MPOOL[it.lv][(it.x&7)%MPOOL[it.lv].length];
+const swText=m=>m.off&&m.off.length?` with switch <b>${m.off.join(', ')}</b> turned <b>OFF</b> (every other switch on)`:' with every switch on';
+function mText(m){
+  if(m.t==='v') return `Measure the <b>voltage</b> across ${m.what}${swText(m)}.`;
+  if(m.t==='r') return `Measure the <b>resistance</b> of bulb <b>${m.bulb}</b> by itself (cold, out of the circuit).`;
+  if(m.t==='i') return `Measure the <b>current</b> flowing through jumper <b>${m.j}</b>${swText(m)}.`;
+  return m.q==='R'?`Find the <b>resistance</b> of bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use Ohm's law and type your answer in ohms.`
+    :`Find the <b>power</b> used by bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use P = V × I and type your answer in watts.`;
+}
+function mPlain(m){ return m.t==='v'?'Voltage across '+m.what:m.t==='r'?'Resistance of bulb '+m.bulb:m.t==='i'?'Current through '+m.j+(m.off?' ('+m.off.join(',')+' off)':''):(m.q==='R'?'Lit resistance of ':'Power of ')+m.bulb; }
+// The true value for the task's board state (switches as the task says, jumpers in except the one measured).
 function mExpected(m){
   if(m.t==='r') return LAMPS.ok.Rc;
   const keepSw={...run.sw}, keepJ={...run.jump};
-  for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
+  for(const k of SWS) run.sw[k]=!(m.off||[]).includes(k); for(const j of JUMPS) run.jump[j]=true;
   let v;
   if(m.t==='v'){ const s=solve(null); v=Math.abs((s.V[m.a]||0)-(s.V[m.b]||0)); }
-  else { run.jump[m.j]=false; const e={a:JPOS[m.j][0],b:JPOS[m.j][1],R:.01,id:'meter'}; const s=solve(e); v=Math.abs(s.cur(e)); }
+  else if(m.t==='i'){ run.jump[m.j]=false; const e={a:JPOS[m.j][0],b:JPOS[m.j][1],R:.01,id:'meter'}; const s=solve(e); v=Math.abs(s.cur(e)); }
+  else { const s=solve(null); const e=s.lamps.find(x=>x.id===m.bulb); const V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)); v=m.q==='R'?e.R:V*V/e.R; }
   Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); return v;
 }
-// Graded from the live meter: right function, right place, a real reading (not over range) within 5% of the true value.
+// Meter tasks are graded from the live meter: right function, right place, the task's switch settings, and a real
+// reading (not over range) within 5% of the true value. Typed answers (lit resistance, power) must be within 8%.
 function mGrade(m){
+  if(m.t==='c'){ const v=parseFloat(String($('calcIn').value).replace(/[^0-9.\-]/g,'')); const want=mExpected(m); return isFinite(v)&&Math.abs(v-want)<=.08*want; }
   const p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
   if(!run.on||!d||d===OVER||isNaN(parseFloat(d))) return false;
   const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
+  const swOk=()=>SWS.every(k=>run.sw[k]===!(m.off||[]).includes(k));
   const val=Math.abs(parseFloat(d))/(p.mul||1);
-  if(m.t==='v'){ if(p.k!=='dcv'||run.jack!=='vma'||!on(m.a,m.b)) return false; if(!SWS.every(k=>run.sw[k])||!JUMPS.every(j=>run.jump[j])) return false; }
+  if(m.t==='v'){ if(p.k!=='dcv'||run.jack!=='vma'||!on(m.a,m.b)||!swOk()||!JUMPS.every(j=>run.jump[j])) return false; }
   if(m.t==='r'){ if(p.k!=='ohm'||run.jack!=='vma'||!on('BA','BB')||!run.bench||run.bench.home!==m.bulb) return false; }
-  if(m.t==='i'){ if(p.k!=='dca'||!on(JPOS[m.j][0],JPOS[m.j][1])||run.jump[m.j]||!SWS.every(k=>run.sw[k])||!JUMPS.every(j=>j===m.j||run.jump[j])) return false; }
+  if(m.t==='i'){ if(p.k!=='dca'||!on(JPOS[m.j][0],JPOS[m.j][1])||run.jump[m.j]||!swOk()||!JUMPS.every(j=>j===m.j||run.jump[j])) return false; }
   const want=mExpected(m); return want>0&&Math.abs(val-want)<=Math.max(.05*want,Math.pow(10,-(p.dec||0))/(p.mul||1));
 }
-const nMeas=()=>X.items.filter(isMeas).length, nFault=()=>X.items.filter(it=>!isMeas(it)).length;
+const measItems=()=>X.items.filter(isMeas);
+const nMeas=()=>measItems().length, nFault=()=>X.items.filter(it=>!isMeas(it)).length;
+const measDone=()=>nMeas()>=XMAX||(nMeas()>=XMIN&&FX.spread(measItems(),FX.CIRCUIT_GUESS)<=XSURE);
 let X=null;
 const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function xpack(o){ const s=unescape(encodeURIComponent(JSON.stringify(o))); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return btoa(t); }
@@ -784,7 +801,9 @@ function examIntro(){
   if(!X||X.stage!=='round'){ $('diagIntro').textContent=''; return; }
   const meas=X.cur&&isMeas(X.cur);
   $('locRow').hidden=meas; $('typeRow').hidden=meas; $('checkBtn').textContent=meas?'Lock in this reading':'Submit diagnosis';
-  if(meas){ $('diagIntro').innerHTML=`<b>${XROUNDS?'Part 1: ':''}Measure, task ${nMeas()+1} of ${XMEAS}.</b> ${mText(mTask(X.cur))} The board is working normally. Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it. You get <b>one</b> try per task.`;
+  const calc=meas&&mTask(X.cur).t==='c'; $('calcRow').hidden=!calc; if(calc){ $('calcIn').value=''; $('calcUnit').textContent=mTask(X.cur).q==='R'?'Ω':'W'; }
+  $('checkBtn').textContent=calc?'Lock in my answer':meas?'Lock in this reading':'Submit diagnosis';
+  if(meas){ $('diagIntro').innerHTML=`<b>${XROUNDS?'Part 1: ':''}Measure, task ${nMeas()+1}.</b> ${mText(mTask(X.cur))} The board is working normally.${calc?' Type your answer below, then press <b>Lock in my answer</b>.':' Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it.'} You get <b>one</b> try per task.`;
     $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   $('diagIntro').innerHTML=`<b>Part 2: Troubleshoot, fault ${nFault()+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
   $('checkBtn').disabled=false; $('ansLoc').disabled=false; $('ansType').disabled=false; $('tries').textContent='';
@@ -794,11 +813,14 @@ function examSetupBoard(){
   resetBulbs(); for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
   run.ptcTrip=false; run.fuse=true; run.probe={r:null,b:null}; run.sel='r'; run.pos=POS.findIndex(p=>p.id==='dcv2000m'); run.jack='vma';
   logRows=[]; renderLog(); $('ansLoc').value=''; $('ansType').value=''; $('ansMsg').hidden=true;
-  $('examTag').hidden=false; $('examTag').textContent=isMeas(it)?`Final practical · Measure ${nMeas()+1} of ${XMEAS} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
+  $('examTag').hidden=false; $('examTag').textContent=isMeas(it)?`Final practical · Measure task ${nMeas()+1} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
   examIntro(); showTab('diag'); update();
 }
 function examPick(){
-  if(nMeas()<XMEAS){ const lv=nMeas()+1, r=FX.rng((X.seed+lv*104729)>>>0); X.cur={lv,x:8+Math.floor(r()*MPOOL[lv].length)}; return; }
+  if(!measDone()){
+    const M=measItems(), lv=FX.nextLevel(M,FX.CIRCUIT_GUESS), r=FX.rng((X.seed+M.length*104729)>>>0);
+    const used=new Set(M.filter(i=>i.lv===lv).map(i=>i.x&7)); let opts=MPOOL[lv].map((_,i)=>i).filter(i=>!used.has(i)); if(!opts.length) opts=MPOOL[lv].map((_,i)=>i);
+    X.cur={lv,x:8+r.pick(opts)}; return; }
   const F=X.items.filter(i=>!isMeas(i));
   const lv=FX.nextLevel(F,FX.CIRCUIT_GUESS);
   const used=new Set(F.filter(i=>i.lv===lv).map(i=>i.x));
@@ -819,7 +841,7 @@ function examStart(){
 function examStartScreen(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final</span>
   <h2>Circuit Practical</h2>
-  <p>${XROUNDS?'<b>Part 1, Measure:</b> ':''}${XMEAS} measuring tasks on a working board. Set up the meter yourself and take a real reading (voltage, resistance, and current).</p>
+  <p>${XROUNDS?'<b>Part 1, Measure:</b> ':''}Measuring tasks on a working board: set up the meter yourself and take real readings (voltage, resistance, current, and a couple of Ohm's law and power problems). The tasks get harder when you get one right and easier when you miss one. You'll get between ${XMIN} and ${XMAX} tasks: it stops as soon as your level is clear, so a different number than a classmate is normal.</p>
   ${XROUNDS?'':'<!--'}<p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>${XROUNDS?'':'-->'}
   <p class="note">You get one try per task${XROUNDS?' and one answer per fault':''}, with no hints. Stay on this page: leaving it is counted.</p>
   <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
@@ -828,22 +850,24 @@ function examStartScreen(){
   $('xgo').onclick=examStart;
 }
 function examNext(msg){
-  if(nMeas()>=XMEAS&&nFault()>=XROUNDS){ examFinish(); return; }
+  if(measDone()&&nFault()>=XROUNDS){ examFinish(); return; }
   examPick(); xsave();
   const meas=isMeas(X.cur);
-  xov(`<h2>${msg}</h2><p>Next: ${meas?`measurement task ${nMeas()+1} of ${XMEAS}`:nFault()===0?`Part 2, Troubleshoot. Fault 1 of ${XROUNDS}`:`fault ${nFault()+1} of ${XROUNDS}`}. The board will be reset${meas?'':' with a new hidden problem'}.</p><div><button class="btn primary" id="xnext" type="button">Next</button></div>`);
+  xov(`<h2>${msg}</h2><p>Next: ${meas?`measuring task ${nMeas()+1}`:nFault()===0?`Part 2, Troubleshoot. Fault 1 of ${XROUNDS}`:`fault ${nFault()+1} of ${XROUNDS}`}. The board will be reset${meas?'':' with a new hidden problem'}.</p><div><button class="btn primary" id="xnext" type="button">Next</button></div>`);
   $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
 }
 function examMeasure(){
   const box=$('ansMsg'); box.hidden=false; const d=last.display&&last.display.val;
-  if(!run.on||!run.probe.r||!run.probe.b){ box.className='msg mid'; box.textContent='Turn the meter on and place both probes first.'; return; }
+  const calc=mTask(X.cur).t==='c';
+  if(calc&&!$('calcIn').value.trim()){ box.className='msg mid'; box.textContent='Type your answer first.'; return; }
+  if(!calc&&(!run.on||!run.probe.r||!run.probe.b)){ box.className='msg mid'; box.textContent='Turn the meter on and place both probes first.'; return; }
   const shown=d===OVER?'1 (over range)':d;
-  box.className='msg mid'; box.innerHTML=`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
+  box.className='msg mid'; box.innerHTML=`${calc?`Lock in your answer <b>${xesc($('calcIn').value.trim())} ${mTask(X.cur).q==='R'?'Ω':'W'}</b>`:`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>`}? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
   $('xno').onclick=()=>{ box.hidden=true; };
   $('xyes').onclick=()=>{
     compute(); const ok=mGrade(mTask(X.cur));
     X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null; box.hidden=true;
-    examNext(`Reading ${nMeas()} locked in.`);
+    examNext(`Task ${nMeas()} locked in.`);
   };
 }
 function examSubmit(){
