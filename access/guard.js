@@ -17,26 +17,26 @@
   // site: pe = Pre-Engineering site, rb = Robotics site, cad = Classroom CAD
   // path: file names on that site; param: [name] (present) or [name, value] or [name, '!value']
   var TOOLS = [
-    { id: 'pe-practice-gears', group: 'Pre-Engineering: Final exam', name: 'Gears practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'g', url: PE + 'final-practice.html' },
-    { id: 'pe-practice-electricity', group: 'Pre-Engineering: Final exam', name: 'Electricity practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'e', url: PE + 'final-practice.html' },
-    { id: 'pe-final-written', group: 'Pre-Engineering: Final exam', name: 'Written final (gears + electricity)', site: 'pe', path: ['final-exam.html'], url: PE + 'final-exam.html' },
-    { id: 'pe-final-circuit', group: 'Pre-Engineering: Final exam', name: 'Circuit practical (Multimeter Lab exam mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['exam'], url: PE + 'multimeter-lab.html?exam=1' },
-    { id: 'cad-final', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practical (Classroom CAD final mode)', site: 'cad', path: ['', 'index.html'], param: ['final'], url: CAD + '?final=1' },
-    { id: 'cad-practice', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practice (Classroom CAD practice mode)', site: 'cad', path: ['', 'index.html'], param: ['practice'], without: ['final'], url: CAD + '?practice=1' },
+    { id: 'pe-practice-gears', group: 'Pre-Engineering: Exams & exam practice', name: 'Gears practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'g', url: PE + 'final-practice.html' },
+    { id: 'pe-practice-electricity', group: 'Pre-Engineering: Exams & exam practice', name: 'Electricity practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'e', url: PE + 'final-practice.html' },
+    { id: 'pe-final-written', group: 'Pre-Engineering: Exams & exam practice', name: 'Written final (gears + electricity)', site: 'pe', path: ['final-exam.html'], url: PE + 'final-exam.html' },
+    { id: 'pe-final-circuit', group: 'Pre-Engineering: Exams & exam practice', name: 'Circuit practical (Multimeter Lab exam mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['exam'], url: PE + 'multimeter-lab.html?exam=1' },
+    { id: 'cad-final', group: 'Pre-Engineering: Exams & exam practice', name: 'SolidWorks practical (Classroom CAD final mode)', site: 'cad', path: ['', 'index.html'], param: ['final'], url: CAD + '?final=1' },
+    { id: 'cad-practice', group: 'Pre-Engineering: Exams & exam practice', name: 'SolidWorks practice (Classroom CAD practice mode)', site: 'cad', path: ['', 'index.html'], param: ['practice'], without: ['final'], url: CAD + '?practice=1' },
 
-    { id: 'pe-slicer', group: 'Pre-Engineering: 3D printing', name: 'Slicer Walkthrough', site: 'pe', path: ['slicing-walkthrough.html'], url: PE + 'slicing-walkthrough.html' },
-    { id: 'pe-checkin-form', group: 'Pre-Engineering: 3D printing', name: 'SolidWorks check-in form (Google Form link on home page)', link: 'docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4', url: 'https://docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4/viewform', note: 'Google Form: turning it off hides the link on the home page, but the form itself stays open.' },
+    { id: 'pe-slicer', group: 'Engineering Labs/Tools', name: 'Slicer Walkthrough', site: 'pe', path: ['slicing-walkthrough.html'], url: PE + 'slicing-walkthrough.html' },
+    { id: 'pe-checkin-form', group: 'Engineering Labs/Tools', name: 'SolidWorks check-in form (Google Form link on home page)', link: 'docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4', url: 'https://docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4/viewform', note: 'Google Form: turning it off hides the link on the home page, but the form itself stays open.' },
 
-    { id: 'pe-catapult-assembly', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Launcher Assembly tutorial', site: 'pe', path: ['catapult-assembly.html'], url: PE + 'catapult-assembly.html' },
-    { id: 'pe-catapult-build-lab', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Build Lab (3D steps)', site: 'pe', path: ['catapult-build-lab.html'], url: PE + 'catapult-build-lab.html' },
-    { id: 'pe-catapult-builder', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Builder', site: 'pe', path: ['catapult-builder.html'], url: PE + 'catapult-builder.html' },
-    { id: 'pe-catapult-launch', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Launch Lab', site: 'pe', path: ['catapult-launch-lab.html'], url: PE + 'catapult-launch-lab.html' },
-    { id: 'cad-app', group: 'Pre-Engineering: SolidWorks', name: 'Classroom CAD (regular mode)', site: 'cad', path: null, without: ['final', 'practice'], url: CAD },
+    { id: 'pe-catapult-assembly', group: 'Engineering Labs/Tools', name: 'Catapult Launcher Assembly tutorial', site: 'pe', path: ['catapult-assembly.html'], url: PE + 'catapult-assembly.html' },
+    { id: 'pe-catapult-build-lab', group: 'Engineering Labs/Tools', name: 'Catapult Build Lab (3D steps)', site: 'pe', path: ['catapult-build-lab.html'], url: PE + 'catapult-build-lab.html' },
+    { id: 'pe-catapult-builder', group: 'Engineering Labs/Tools', name: 'Catapult Builder', site: 'pe', path: ['catapult-builder.html'], url: PE + 'catapult-builder.html' },
+    { id: 'pe-catapult-launch', group: 'Engineering Labs/Tools', name: 'Catapult Launch Lab', site: 'pe', path: ['catapult-launch-lab.html'], url: PE + 'catapult-launch-lab.html' },
+    { id: 'cad-app', group: 'Engineering Labs/Tools', name: 'Classroom CAD (regular mode)', site: 'cad', path: null, without: ['final', 'practice'], url: CAD },
 
-    { id: 'pe-ev-lab', group: 'Pre-Engineering: Electricity', name: 'EV Design & Test Lab', site: 'pe', path: ['ev-design-lab.html'], url: PE + 'ev-design-lab.html' },
-    { id: 'pe-multimeter', group: 'Pre-Engineering: Electricity', name: 'Multimeter Lab (regular practice mode)', site: 'pe', path: ['multimeter-lab.html'], without: ['exam'], url: PE + 'multimeter-lab.html' },
+    { id: 'pe-ev-lab', group: 'Engineering Labs/Tools', name: 'EV Design & Test Lab', site: 'pe', path: ['ev-design-lab.html'], url: PE + 'ev-design-lab.html' },
+    { id: 'pe-multimeter', group: 'Engineering Labs/Tools', name: 'Multimeter Lab (regular practice mode)', site: 'pe', path: ['multimeter-lab.html'], without: ['exam'], url: PE + 'multimeter-lab.html' },
 
-    { id: 'pe-labtrack', group: 'Pre-Engineering: Lab materials', name: 'LabTrack Live (materials & tools checkout)', site: 'pe', path: ['lab-manager/', 'lab-manager/index.html'], url: PE + 'lab-manager/' },
+    { id: 'pe-labtrack', group: 'Engineering Labs/Tools', name: 'LabTrack Live (materials & tools checkout)', site: 'pe', path: ['lab-manager/', 'lab-manager/index.html'], url: PE + 'lab-manager/' },
 
     { id: 'rb-gears-practice', group: 'Robotics', name: 'Gears final practice', site: 'rb', path: ['gears-practice.html'], url: RB + 'gears-practice.html' },
     { id: 'rb-final', group: 'Robotics', name: 'Programming final (Robot Field Sim, graded)', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], param: ['final', '!practice'], without: ['practice'], url: RB + 'robot-field-sim.html?final=1' },
