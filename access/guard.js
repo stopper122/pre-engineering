@@ -17,11 +17,12 @@
   // site: pe = Pre-Engineering site, rb = Robotics site, cad = Classroom CAD
   // path: file names on that site; param: [name] (present) or [name, value] or [name, '!value']
   var TOOLS = [
-    { id: 'pe-final-practice', group: 'Pre-Engineering: Final exam', name: 'Final Exam Practice page', site: 'pe', path: ['final-practice.html'], url: PE + 'final-practice.html' },
+    { id: 'pe-practice-gears', group: 'Pre-Engineering: Final exam', name: 'Gears practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'g', url: PE + 'final-practice.html' },
+    { id: 'pe-practice-electricity', group: 'Pre-Engineering: Final exam', name: 'Electricity practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'e', url: PE + 'final-practice.html' },
     { id: 'pe-final-written', group: 'Pre-Engineering: Final exam', name: 'Written final (gears + electricity)', site: 'pe', path: ['final-exam.html'], url: PE + 'final-exam.html' },
-    { id: 'pe-final-circuit', group: 'Pre-Engineering: Final exam', name: 'Circuit practical (multimeter exam mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['exam'], url: PE + 'multimeter-lab.html?exam=1' },
-    { id: 'cad-final', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practical (Classroom CAD final)', site: 'cad', path: ['', 'index.html'], param: ['final'], url: CAD + '?final=1' },
-    { id: 'cad-practice', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practice (Classroom CAD practice)', site: 'cad', path: ['', 'index.html'], param: ['practice'], url: CAD + '?practice=1' },
+    { id: 'pe-final-circuit', group: 'Pre-Engineering: Final exam', name: 'Circuit practical (Multimeter Lab exam mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['exam'], url: PE + 'multimeter-lab.html?exam=1' },
+    { id: 'cad-final', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practical (Classroom CAD final mode)', site: 'cad', path: ['', 'index.html'], param: ['final'], url: CAD + '?final=1' },
+    { id: 'cad-practice', group: 'Pre-Engineering: Final exam', name: 'SolidWorks practice (Classroom CAD practice mode)', site: 'cad', path: ['', 'index.html'], param: ['practice'], without: ['final'], url: CAD + '?practice=1' },
 
     { id: 'pe-slicer', group: 'Pre-Engineering: 3D printing', name: 'Slicer Walkthrough', site: 'pe', path: ['slicing-walkthrough.html'], url: PE + 'slicing-walkthrough.html' },
     { id: 'pe-checkin-form', group: 'Pre-Engineering: 3D printing', name: 'SolidWorks check-in form (Google Form link on home page)', link: 'docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4', url: 'https://docs.google.com/forms/d/1QXsp70QdbV-KxMI0CM7E56ZYpOQkm4tSfAqWXAxJjK4/viewform', note: 'Google Form: turning it off hides the link on the home page, but the form itself stays open.' },
@@ -30,19 +31,20 @@
     { id: 'pe-catapult-build-lab', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Build Lab (3D steps)', site: 'pe', path: ['catapult-build-lab.html'], url: PE + 'catapult-build-lab.html' },
     { id: 'pe-catapult-builder', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Builder', site: 'pe', path: ['catapult-builder.html'], url: PE + 'catapult-builder.html' },
     { id: 'pe-catapult-launch', group: 'Pre-Engineering: SolidWorks', name: 'Catapult Launch Lab', site: 'pe', path: ['catapult-launch-lab.html'], url: PE + 'catapult-launch-lab.html' },
-    { id: 'cad-app', group: 'Pre-Engineering: SolidWorks', name: 'Classroom CAD (whole app, includes final + practice)', site: 'cad', path: null, url: CAD },
+    { id: 'cad-app', group: 'Pre-Engineering: SolidWorks', name: 'Classroom CAD (regular mode)', site: 'cad', path: null, without: ['final', 'practice'], url: CAD },
 
     { id: 'pe-ev-lab', group: 'Pre-Engineering: Electricity', name: 'EV Design & Test Lab', site: 'pe', path: ['ev-design-lab.html'], url: PE + 'ev-design-lab.html' },
-    { id: 'pe-multimeter', group: 'Pre-Engineering: Electricity', name: 'Multimeter Troubleshooting Lab (includes exam mode)', site: 'pe', path: ['multimeter-lab.html'], url: PE + 'multimeter-lab.html' },
+    { id: 'pe-multimeter', group: 'Pre-Engineering: Electricity', name: 'Multimeter Lab (regular practice mode)', site: 'pe', path: ['multimeter-lab.html'], without: ['exam'], url: PE + 'multimeter-lab.html' },
 
     { id: 'pe-labtrack', group: 'Pre-Engineering: Lab materials', name: 'LabTrack Live (materials & tools checkout)', site: 'pe', path: ['lab-manager/', 'lab-manager/index.html'], url: PE + 'lab-manager/' },
 
     { id: 'rb-gears-practice', group: 'Robotics', name: 'Gears final practice', site: 'rb', path: ['gears-practice.html'], url: RB + 'gears-practice.html' },
-    { id: 'rb-final', group: 'Robotics', name: 'Programming final (Robot Field Sim, graded)', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], param: ['final', '!practice'], url: RB + 'robot-field-sim.html?final=1' },
-    { id: 'rb-final-practice', group: 'Robotics', name: 'Programming final practice', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], param: ['final', 'practice'], url: RB + 'robot-field-sim.html?final=practice' },
-    { id: 'rb-field-sim', group: 'Robotics', name: 'Robot Field Sim (whole sim, includes final + practice)', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], url: RB + 'robot-field-sim.html' },
+    { id: 'rb-final', group: 'Robotics', name: 'Programming final (Robot Field Sim, graded)', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], param: ['final', '!practice'], without: ['practice'], url: RB + 'robot-field-sim.html?final=1' },
+    { id: 'rb-final-practice', group: 'Robotics', name: 'Programming final practice', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], param: [['final', 'practice'], ['practice']], url: RB + 'robot-field-sim.html?final=practice' },
+    { id: 'rb-field-sim', group: 'Robotics', name: 'Robot Field Sim (regular mode)', site: 'rb', path: ['robot-field-sim.html', 'robot-field-sim-beta.html'], without: ['final', 'practice'], url: RB + 'robot-field-sim.html' },
     { id: 'rb-build-lab', group: 'Robotics', name: 'IQ Build Lab', site: 'rb', path: ['iq-build-lab.html'], url: RB + 'iq-build-lab.html' },
-    { id: 'rb-controller', group: 'Robotics', name: 'Controller Guide + Controller Test', site: 'rb', path: ['controller-guide.html', 'controller-test.html'], url: RB + 'controller-guide.html' },
+    { id: 'rb-controller', group: 'Robotics', name: 'Controller Guide', site: 'rb', path: ['controller-guide.html'], url: RB + 'controller-guide.html' },
+    { id: 'rb-controller-test', group: 'Robotics', name: 'Controller Test', site: 'rb', path: ['controller-test.html'], url: RB + 'controller-test.html' },
     { id: 'rb-sumo', group: 'Robotics', name: 'Sumo Bot Starter Guide', site: 'rb', path: ['sumo-bot-guide.html'], url: RB + 'sumo-bot-guide.html' }
   ];
 
@@ -65,13 +67,17 @@
     if (t.link) return (rawHref || '').indexOf(t.link) >= 0;
     if (t.site !== w.site) return false;
     if (t.path && t.path.indexOf(w.file) < 0) return false;
+    if (t.without && t.without.some(function (k) { return w.params.has(k); })) return false;
     if (t.param) {
-      var k = t.param[0], v = t.param[1];
-      if (!w.params.has(k)) return false;
-      if (v != null) {
-        if (v.charAt(0) === '!') { if (w.params.get(k) === v.slice(1)) return false; }
-        else if (w.params.get(k) !== v) return false;
-      }
+      var alts = Array.isArray(t.param[0]) ? t.param : [t.param];
+      var ok = alts.some(function (pr) {
+        var k = pr[0], v = pr[1];
+        if (!w.params.has(k)) return false;
+        if (v == null) return true;
+        if (v.charAt(0) === '!') return w.params.get(k) !== v.slice(1);
+        return w.params.get(k) === v;
+      });
+      if (!ok) return false;
     }
     return true;
   }
@@ -129,7 +135,12 @@
   }
 
   var isTeacher = !!lsGet(LS_TEACHER);
-  var api = { TOOLS: TOOLS, toolsFor: toolsFor, where: where, getState: getState, fetchState: fetchState,
+  var api = { TOOLS: TOOLS, isTeacher: isTeacher, state: null, ready: false,
+    // For pages with several switchable parts: is part `key` of this page off for students?
+    sectionOff: function (key) {
+      var st = api.state; if (!st || !st.off) return false;
+      return toolsFor(location.href).some(function (t) { return t.section === key && st.off[t.id]; });
+    }, toolsFor: toolsFor, where: where, getState: getState, fetchState: fetchState,
     setTeacherDevice: function (on) { lsSet(LS_TEACHER, on ? { at: Date.now() } : null); } };
   window.PEAccess = api;
 
@@ -182,7 +193,9 @@
       var href = a.getAttribute('href');
       if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href)) return;
       if (a.href.split('#')[0] === self) return;
-      var hits = toolsFor(a.href).filter(function (t) { return off[t.id]; });
+      var all = toolsFor(a.href), parts = all.filter(function (t) { return t.section; });
+      var hits = all.filter(function (t) { return !t.section && off[t.id]; });
+      if (parts.length && parts.every(function (t) { return off[t.id]; })) hits = hits.concat(parts);
       if (!hits.length) return;
       var card = a.classList.contains('card') ? a : a.closest('.card');
       if (isTeacher) {
@@ -211,14 +224,19 @@
   if (script && script.hasAttribute('data-no-block')) return;
   getState().then(function (state) {
     var off = state.off || {};
-    var blockedBy = mine.filter(function (t) { return off[t.id]; });
+    api.state = state;
+    var blockedBy = mine.filter(function (t) { return off[t.id] && !t.section; });
+    var sectionsOff = mine.filter(function (t) { return off[t.id] && t.section; });
     domReady(function () {
       if (blockedBy.length && !isTeacher) blockPage(blockedBy[blockedBy.length - 1], state);
       else {
         markLinks(off);
-        if (blockedBy.length && isTeacher) teacherBanner(blockedBy.map(function (t) { return t.name; }));
+        var tagged = blockedBy.concat(sectionsOff);
+        if (tagged.length && isTeacher) teacherBanner(tagged.map(function (t) { return t.name; }));
       }
       if (hideStyle) { hideStyle.remove(); hideStyle = null; }
+      api.ready = true;
+      try { window.dispatchEvent(new CustomEvent('peaccess', { detail: state })); } catch (e) {}
     });
   });
 })();

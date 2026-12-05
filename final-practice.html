@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="access/guard.js?v=2"></script>
+<script src="access/guard.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Final Exam Practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,7 +151,9 @@ function newQ(){
   const it = pick(S.part, lv, avoid);
   S.cur = { id: it.id, seed: 1 + Math.floor(Math.random() * 2147483640), picked: -1, checked: false };
 }
-function start(part, mode){ S = { view:'q', part, mode, resp:[] }; newQ(); render(); scrollTo(0,0); }
+function secOff(key){ return !!(window.PEAccess && PEAccess.sectionOff && PEAccess.sectionOff(key)); }
+window.addEventListener('peaccess', () => { if (S.view === 'home' || (S.part && secOff(S.part) && !PEAccess.isTeacher)) { S = { view:'home' }; render(); } });
+function start(part, mode){ if (secOff(part) && !(window.PEAccess && PEAccess.isTeacher)) { S = { view:'home' }; render(); return; } S = { view:'q', part, mode, resp:[] }; newQ(); render(); scrollTo(0,0); }
 
 /* ---------- diagnostics ---------- */
 function diag(part){
@@ -194,15 +196,15 @@ function renderHome(){
   app.innerHTML = `
   <header style="display:grid;gap:8px"><span class="eyebrow">Pre-Engineering</span><h1>Final Exam Practice</h1>
     <p class="muted">Practice as much as you want. These are practice versions of the final's questions: the same skills, but not the exact questions. You see the answer and an explanation after every question. Your progress is saved on this computer only.</p></header>
-  ${SECTIONS.map(sec => `
+  ${SECTIONS.map(sec => { const off = secOff(sec.key), teach = !!(window.PEAccess && PEAccess.isTeacher), closed = off && !teach; return `
   <section class="panel">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>${sec.name}</h2>${sec.on ? '' : '<span class="pill">Coming soon</span>'}</div>
-    <p class="muted">${sec.blurb}</p>
-    ${sec.on ? `
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>${sec.name}</h2>${!sec.on ? '<span class="pill">Coming soon</span>' : off ? `<span class="pill" style="background:#b91c1c;color:#fff">${teach ? 'OFF for students' : '&#128274; Not available right now'}</span>` : ''}</div>
+    <p class="muted">${closed ? 'This practice is turned off for now. Your teacher will turn it back on when it is time to use it.' : sec.blurb}</p>
+    ${sec.on && !closed ? `
     <div class="btnrow"><button data-go="${sec.key}" data-mode="adaptive">Adaptive set (${SET_LEN} questions, like the final)</button></div>
     <div class="btnrow"><span class="muted small" style="align-self:center">Or practice one level:</span>${[1,2,3,4].map(L => `<button class="secondary" data-go="${sec.key}" data-mode="${L}">Level ${L}</button>`).join('')}</div>
     <h3>Your diagnostics</h3>${diagHTML(sec)}` : ''}
-  </section>`).join('')}
+  </section>`; }).join('')}
   <section class="panel">
     <h2>Hands-on practicals</h2>
     <div class="cards">
