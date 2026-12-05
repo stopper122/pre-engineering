@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+<script src="../access/guard.js?v=1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LabTrack Live - Engineering Material & Tool Checkout</title>
     <!-- Tailwind CSS -->
@@ -2878,7 +2879,7 @@
                     const options=normalizeProjectOptions(projectDoc?.data()?.projectOptions);
                     setProjectOptions(options);
                     setProjectName(current=>options.includes(current)?current:options[0]);
-                    const fetched=snapshot.docs.filter(d=>d.id!==PROJECT_SETTINGS_ID && d.id!==PERIOD_SETTINGS_ID).map(d=>({...d.data(),id:d.id}));
+                    const fetched=snapshot.docs.filter(d=>d.id!==PROJECT_SETTINGS_ID && d.id!==PERIOD_SETTINGS_ID && d.id!=='__site_access__').map(d=>({...d.data(),id:d.id}));
                     const order=new Map(INITIAL_INVENTORY.map((i,k)=>[i.id,k]));
                     fetched.sort((a,b)=>(order.get(a.id)??9999)-(order.get(b.id)??9999)||a.name.localeCompare(b.name));
                     setInventory(fetched);setInventoryEmpty(fetched.length===0);setInventoryOnline(!snapshot.metadata.fromCache);

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Student Access Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="access/guard.js?v=1" data-registry-only></script>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--on:#16a34a;--off:#b91c1c;--blue:#2563eb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Lexend,Segoe UI,Arial,sans-serif}
+  header{background:#111827;color:#fff;padding:22px 20px}
+  header .wrap{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  h1{font-family:'Bricolage Grotesque',Lexend,sans-serif;margin:0;font-size:28px}
+  header p{margin:4px 0 0;color:#cbd5e1;font-size:14px}
+  main{max-width:900px;margin:0 auto;padding:20px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#374151;color:#fff}
+  .pill.ok{background:#166534}.pill.warn{background:#92400e}.pill.err{background:#991b1b}
+  .panel{background:var(--card);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.05);padding:18px 20px;margin-bottom:18px}
+  .row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .name{flex:1;min-width:0}
+  .row .name b{display:block;font-weight:500}
+  .row .name small{color:var(--muted);font-size:12px}
+  .row a.open{font-size:13px;color:var(--blue);text-decoration:none;white-space:nowrap}
+  .state{font-size:12px;font-weight:700;width:34px;text-align:right}
+  .state.on{color:var(--on)}.state.off{color:var(--off)}
+  .sw{position:relative;width:52px;height:30px;flex:none}
+  .sw input{opacity:0;width:0;height:0}
+  .sw span{position:absolute;inset:0;background:#d1d5db;border-radius:30px;transition:.15s;cursor:pointer}
+  .sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .sw input:checked+span{background:var(--on)}
+  .sw input:checked+span:before{transform:translateX(22px)}
+  .sw input:disabled+span{cursor:not-allowed;opacity:.55}
+  .ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+  .ghead h2{font-size:18px;margin:0}
+  button{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+  button.small{padding:5px 10px;font-size:13px;background:#eef2ff;color:#3730a3}
+  button.small.offb{background:#fee2e2;color:#991b1b}
+  button.primary{background:var(--blue);color:#fff}
+  button.plain{background:#e5e7eb;color:#111827}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input[type=email],input[type=password],textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:10px}
+  label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .note{font-size:13px;color:var(--muted)}
+  .err{color:#991b1b;font-size:14px;margin-top:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}.row a.open{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Student Access Control</h1><p>Turn student tools and links on or off. Changes reach students the next time they open or reload a page.</p></div>
+  <span id="status" class="pill">Connecting…</span>
+</div></header>
+<main>
+  <section class="panel" id="signin" hidden>
+    <h2 style="margin:0 0 4px;font-size:18px">Teacher sign-in</h2>
+    <p class="note" style="margin:0">Use the same instructor email and password you use for LabTrack. Anyone can open this page, but only a LabTrack instructor account can change the switches. If you're already signed in to LabTrack on this computer, this step is skipped.</p>
+    <div class="grid2">
+      <div><label class="f" for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+      <div><label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    </div>
+    <div style="margin-top:12px"><button class="primary" id="signinBtn">Sign in</button></div>
+    <div class="err" id="signinErr"></div>
+  </section>
+
+  <section class="panel" id="who" hidden>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <div><b id="whoName"></b><div class="note" id="updated"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="small" id="allOn">Turn everything on</button>
+        <button class="small offb" id="allOff">Turn everything off</button>
+        <button class="plain" id="signout">Sign out</button>
+      </div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="teacherDev"> This is my computer: let me open turned-off pages here to preview them (they show a red "OFF for students" tag)</label>
+    <label class="f" for="msg">Message students see on a turned-off page (optional)</label>
+    <div style="display:flex;gap:8px"><textarea id="msg" rows="2" placeholder="Your teacher will turn it back on when it is time to use it. If you think you should have it now, ask Mr. Brown."></textarea><button class="small" id="saveMsg">Save</button></div>
+  </section>
+
+  <div id="groups"></div>
+  <p class="note">Turning off a whole app (like "Robot Field Sim" or "Classroom CAD") also blocks its final and practice modes. Links to turned-off tools are hidden on the home pages. This is a classroom switch, not a lock: the pages are still public files, so a student who really digs could get around it.</p>
+</main>
+
+<script type="module">
+const A = window.PEAccess, TOOLS = A.TOOLS;
+const $ = (id) => document.getElementById(id);
+let state = { off: {}, message: '' }, canEdit = false, unsub = null;
+let F;
+function boot() {
+const { initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, signInAnonymously, getFirestore, doc, getDoc, setDoc, onSnapshot } = F;
+const app = initializeApp({
+  apiKey: 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU',
+  authDomain: 'pre-englabtrack.firebaseapp.com',
+  projectId: 'pre-englabtrack',
+  storageBucket: 'pre-englabtrack.firebasestorage.app',
+  messagingSenderId: '317061817972',
+  appId: '1:317061817972:web:60634a37ebcd70edccd321'
+});
+const auth = getAuth(app), db = getFirestore(app);
+const REF = doc(db, 'artifacts', 'brown-preengineering', 'public', 'data', 'inventory', '__site_access__');
+
+function status(text, cls) { const s = $('status'); s.textContent = text; s.className = 'pill ' + (cls || ''); }
+
+function render() {
+  const groups = [];
+  TOOLS.forEach(t => { let g = groups.find(x => x.name === t.group); if (!g) groups.push(g = { name: t.group, tools: [] }); g.tools.push(t); });
+  $('groups').innerHTML = '';
+  groups.forEach(g => {
+    const sec = document.createElement('section'); sec.className = 'panel';
+    sec.innerHTML = `<div class="ghead"><h2></h2><div style="display:flex;gap:6px"><button class="small">All on</button><button class="small offb">All off</button></div></div>`;
+    sec.querySelector('h2').textContent = g.name;
+    const [bOn, bOff] = sec.querySelectorAll('button');
+    bOn.disabled = bOff.disabled = !canEdit;
+    bOn.onclick = () => save(Object.fromEntries(g.tools.map(t => [t.id, false])));
+    bOff.onclick = () => save(Object.fromEntries(g.tools.map(t => [t.id, true])));
+    g.tools.forEach(t => {
+      const on = !state.off[t.id];
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `<label class="sw"><input type="checkbox"><span></span></label><span class="state"></span><div class="name"><b></b><small></small></div><a class="open" target="_blank" rel="noopener">Open ↗</a>`;
+      const cb = row.querySelector('input'); cb.checked = on; cb.disabled = !canEdit;
+      cb.setAttribute('aria-label', t.name);
+      cb.onchange = () => save({ [t.id]: !cb.checked });
+      const st = row.querySelector('.state'); st.textContent = on ? 'ON' : 'OFF'; st.className = 'state ' + (on ? 'on' : 'off');
+      row.querySelector('b').textContent = t.name;
+      row.querySelector('small').textContent = t.note || t.url.replace(/^https:\/\//, '');
+      row.querySelector('a').href = t.url;
+      sec.appendChild(row);
+    });
+    $('groups').appendChild(sec);
+  });
+  $('allOn').disabled = $('allOff').disabled = $('saveMsg').disabled = !canEdit;
+}
+
+async function save(changes, extra) {
+  if (!canEdit) return;
+  status('Saving…', 'warn');
+  try {
+    await setDoc(REF, { recordType: 'site-access', off: changes, ...(extra || {}), updatedAt: new Date().toISOString(), updatedBy: auth.currentUser.email || '' }, { merge: true });
+    status('Saved · live', 'ok');
+  } catch (e) { status('Not saved: ' + (e.code || e.message), 'err'); render(); }
+}
+
+function listen() {
+  if (unsub) unsub();
+  unsub = onSnapshot(REF, snap => {
+    const d = snap.exists() ? snap.data() : {};
+    state = { off: Object.fromEntries(Object.entries(d.off || {}).filter(([, v]) => v === true)), message: d.message || '' };
+    if (document.activeElement !== $('msg')) $('msg').value = state.message;
+    $('updated').textContent = d.updatedAt ? 'Last changed ' + new Date(d.updatedAt).toLocaleString() + (d.updatedBy ? ' by ' + d.updatedBy : '') : 'Everything is on (nothing has been turned off yet).';
+    render();
+    if (canEdit) status('Live', 'ok'); else status('View only', '');
+  }, e => { status('Can\'t read settings: ' + (e.code || e.message), 'err'); });
+}
+
+$('allOn').onclick = () => save(Object.fromEntries(TOOLS.map(t => [t.id, false])));
+$('allOff').onclick = () => { if (confirm('Turn OFF every student tool?')) save(Object.fromEntries(TOOLS.map(t => [t.id, true]))); };
+$('saveMsg').onclick = () => save({}, { message: $('msg').value.trim().slice(0, 300) });
+$('teacherDev').onchange = () => A.setTeacherDevice($('teacherDev').checked);
+$('signout').onclick = async () => { A.setTeacherDevice(false); localStorage.removeItem('peAccess.teacherAsked'); await signOut(auth); };
+$('signinBtn').onclick = async () => {
+  $('signinErr').textContent = '';
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, $('email').value.trim(), $('pw').value);
+  } catch (e) { $('signinErr').textContent = 'Sign-in failed: ' + (e.code || e.message); }
+};
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('signinBtn').click(); });
+
+render();
+(auth.authStateReady ? auth.authStateReady() : Promise.resolve()).then(() => onAuthStateChanged(auth, async user => {
+  canEdit = false;
+  if (!user) { try { await signInAnonymously(auth); } catch (e) { status('Can\'t connect: ' + (e.code || e.message), 'err'); } return; }
+  if (!user.isAnonymous) {
+    try { const m = await getDoc(doc(db, 'teachers', user.uid)); canEdit = m.exists() && m.data().enabled === true; } catch (e) { canEdit = false; }
+  }
+  $('signin').hidden = canEdit;
+  $('who').hidden = !canEdit;
+  if (canEdit) {
+    $('whoName').textContent = 'Signed in as ' + (user.email || 'teacher');
+    if (!localStorage.getItem('peAccess.teacherAsked')) { A.setTeacherDevice(true); localStorage.setItem('peAccess.teacherAsked', '1'); }
+    $('teacherDev').checked = !!JSON.parse(localStorage.getItem('peAccess.teacherDevice') || 'null');
+  } else if (!user.isAnonymous) {
+    $('signinErr').textContent = 'That account is not a LabTrack instructor, so it can only view.';
+  }
+  listen();
+}));
+}
+
+try {
+  const V = '11.6.1', base = 'https://www.gstatic.com/firebasejs/' + V + '/firebase-';
+  const [a, b, c] = await Promise.all([import(base + 'app.js'), import(base + 'auth.js'), import(base + 'firestore.js')]);
+  F = { ...a, ...b, ...c };
+  boot();
+} catch (e) {
+  document.getElementById('status').textContent = "Can't reach Firebase (check the internet connection)";
+  document.getElementById('status').className = 'pill err';
+  document.getElementById('groups').innerHTML = '<section class="panel">' + TOOLS.map(t => '<div class="row"><div class="name"><b></b></div></div>').join('') + '</section>';
+  document.querySelectorAll('#groups b').forEach((el, i) => el.textContent = TOOLS[i].name);
+}
+</script>
+</body>
+</html>
