@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="access/guard.js?v=1" data-registry-only></script>
+<script src="access/guard.js?v=2" data-registry-only></script>
 <style>
   :root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--on:#16a34a;--off:#b91c1c;--blue:#2563eb}
   *{box-sizing:border-box}
@@ -58,12 +58,16 @@
   <span id="status" class="pill">Connecting…</span>
 </div></header>
 <main>
-  <section class="panel" id="signin" hidden>
-    <h2 style="margin:0 0 4px;font-size:18px">Teacher sign-in</h2>
+  <div id="viewOnly" hidden style="background:#fef3c7;border:2px solid #f59e0b;color:#78350f;border-radius:14px;padding:14px 18px;margin-bottom:18px;font-size:15px">
+    <b>&#128274; View only: you're not signed in as the teacher, so the switches are locked.</b><br>
+    Sign in below with your LabTrack <b>instructor email and instructor password</b> (the same ones you use on the LabTrack teacher screen). Then the switches unlock.
+  </div>
+  <section class="panel" id="signin" hidden style="border:2px solid #2563eb">
+    <h2 style="margin:0 0 4px;font-size:18px">Teacher sign-in (needed to change switches)</h2>
     <p class="note" style="margin:0">Use the same instructor email and password you use for LabTrack. Anyone can open this page, but only a LabTrack instructor account can change the switches. If you're already signed in to LabTrack on this computer, this step is skipped.</p>
     <div class="grid2">
-      <div><label class="f" for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
-      <div><label class="f" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <div><label class="f" for="email">Instructor email</label><input id="email" type="email" autocomplete="username"></div>
+      <div><label class="f" for="pw">Instructor password</label><input id="pw" type="password" autocomplete="current-password"></div>
     </div>
     <div style="margin-top:12px"><button class="primary" id="signinBtn">Sign in</button></div>
     <div class="err" id="signinErr"></div>
@@ -103,8 +107,14 @@ const app = initializeApp({
   appId: '1:317061817972:web:60634a37ebcd70edccd321'
 });
 const auth = getAuth(app), db = getFirestore(app);
-const REF = doc(db, 'artifacts', 'brown-preengineering', 'public', 'data', 'inventory', '__site_access__');
+const REF = doc(db, 'artifacts', 'brown-preengineering', 'public', 'data', 'inventory', 'site-access-settings');
 
+function pointToSignin() {
+  const s = $('signin'); if (s.hidden) return;
+  s.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  s.animate([{ boxShadow: '0 0 0 0 rgba(37,99,235,.7)' }, { boxShadow: '0 0 0 14px rgba(37,99,235,0)' }], { duration: 900, iterations: 2 });
+  setTimeout(() => $('email').focus(), 400);
+}
 function status(text, cls) { const s = $('status'); s.textContent = text; s.className = 'pill ' + (cls || ''); }
 
 function render() {
@@ -117,6 +127,7 @@ function render() {
     sec.querySelector('h2').textContent = g.name;
     const [bOn, bOff] = sec.querySelectorAll('button');
     bOn.disabled = bOff.disabled = !canEdit;
+    if (!canEdit) bOn.parentElement.onclick = pointToSignin;
     bOn.onclick = () => save(Object.fromEntries(g.tools.map(t => [t.id, false])));
     bOff.onclick = () => save(Object.fromEntries(g.tools.map(t => [t.id, true])));
     g.tools.forEach(t => {
@@ -126,6 +137,8 @@ function render() {
       const cb = row.querySelector('input'); cb.checked = on; cb.disabled = !canEdit;
       cb.setAttribute('aria-label', t.name);
       cb.onchange = () => save({ [t.id]: !cb.checked });
+      if (!canEdit) row.querySelector('.sw').onclick = (e) => { e.preventDefault(); pointToSignin(); };
+      row.querySelector('.sw').title = canEdit ? (on ? 'Click to turn OFF for students' : 'Click to turn ON for students') : 'Sign in as the teacher (top of the page) to change this';
       const st = row.querySelector('.state'); st.textContent = on ? 'ON' : 'OFF'; st.className = 'state ' + (on ? 'on' : 'off');
       row.querySelector('b').textContent = t.name;
       row.querySelector('small').textContent = t.note || t.url.replace(/^https:\/\//, '');
@@ -154,7 +167,7 @@ function listen() {
     if (document.activeElement !== $('msg')) $('msg').value = state.message;
     $('updated').textContent = d.updatedAt ? 'Last changed ' + new Date(d.updatedAt).toLocaleString() + (d.updatedBy ? ' by ' + d.updatedBy : '') : 'Everything is on (nothing has been turned off yet).';
     render();
-    if (canEdit) status('Live', 'ok'); else status('View only', '');
+    if (canEdit) status('Live: switches unlocked', 'ok'); else status('View only: sign in to change', 'warn');
   }, e => { status('Can\'t read settings: ' + (e.code || e.message), 'err'); });
 }
 
@@ -177,9 +190,11 @@ render();
   canEdit = false;
   if (!user) { try { await signInAnonymously(auth); } catch (e) { status('Can\'t connect: ' + (e.code || e.message), 'err'); } return; }
   if (!user.isAnonymous) {
-    try { const m = await getDoc(doc(db, 'teachers', user.uid)); canEdit = m.exists() && m.data().enabled === true; } catch (e) { canEdit = false; }
+    try { const m = await getDoc(doc(db, 'teachers', user.uid)); canEdit = m.exists() && m.data().enabled === true; }
+    catch (e) { canEdit = false; $('signinErr').textContent = 'Signed in, but could not check the instructor account: ' + (e.code || e.message); }
   }
   $('signin').hidden = canEdit;
+  $('viewOnly').hidden = canEdit;
   $('who').hidden = !canEdit;
   if (canEdit) {
     $('whoName').textContent = 'Signed in as ' + (user.email || 'teacher');

@@ -9,7 +9,7 @@
   var FB = {
     apiKey: 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU',
     project: 'pre-englabtrack',
-    doc: 'artifacts/brown-preengineering/public/data/inventory/__site_access__'
+    doc: 'artifacts/brown-preengineering/public/data/inventory/site-access-settings'
   };
   var PE = 'https://stopper122.github.io/pre-engineering/';
   var RB = 'https://stopper122.github.io/robotics/';
