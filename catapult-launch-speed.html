@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="access/guard.js?v=7"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find Your Catapult's Launch Speed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+/* Same look as the other catapult pages: orange accent, light and dark mode. */
+:root{
+  --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --blue:#2f6fe0; --blue-soft:#e3ecfc;
+  --green:#1f7a45; --green-soft:#e0f2e7;
+  --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Lexend","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
+  --accent:#ff9a5c; --accent-soft:#3a2518; --blue:#7fa8ff; --blue-soft:#1c2740;
+  --green:#6fd39a; --green-soft:#16301f; color-scheme:dark }}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding-inline:16px;padding-block:28px 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+section,.card{min-width:0}
+li,p{overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,2.7rem);font-weight:800}
+h2{font-size:1.5rem;font-weight:800}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0;max-width:72ch}
+a{color:var(--accent)}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+header{display:grid;gap:10px}
+.lead{color:var(--muted)}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px}
+nav.jump a{font-size:.85rem;font-weight:500;text-decoration:none;color:var(--ink);border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px}
+nav.jump a:hover{border-color:var(--accent);color:var(--accent)}
+section{display:grid;gap:14px;scroll-margin-top:12px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.stepnum{display:inline-block;font-family:var(--display);font-weight:800;color:#fff;background:var(--accent);border-radius:10px;padding:2px 12px;margin-right:8px}
+ol.do,ul.do{margin:0;padding-left:1.4em;display:grid;gap:8px}
+ol.do li::marker{color:var(--accent);font-weight:700}
+.label{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.callout{display:grid;gap:6px;background:var(--accent-soft);border:3px solid var(--accent);border-radius:14px;padding:12px 16px}
+.tip{background:var(--blue-soft);border-radius:10px;padding:10px 14px;font-size:.97rem}
+.tip b:first-child{color:var(--blue)}
+.good{background:var(--green-soft);border-radius:10px;padding:10px 14px;font-size:.97rem}
+.good b:first-child{color:var(--green)}
+.method{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 10px;border-radius:999px;background:var(--accent);color:#fff}
+.method.b{background:var(--blue)}
+/* Formulas */
+.eq{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:1.3rem;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 16px;overflow-x:auto;text-align:center;line-height:1.9}
+.eq .note{display:block;font-family:var(--body);font-size:.85rem;color:var(--muted);line-height:1.4}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .25em}
+.frac>span:last-child{padding:0 .25em}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt>span{border-top:1.5px solid currentColor;padding:0 .2em}
+var{font-style:italic}
+/* Worked examples */
+.work{border-left:5px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 16px;display:grid;gap:8px}
+.work ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+.work .m{font-family:"Cambria Math","Times New Roman",serif;font-size:1.08rem}
+.ans{font-weight:700;color:var(--accent)}
+/* Tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem;background:var(--surface)}
+th,td{border:1.5px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-weight:700}
+td.blank{min-width:80px;height:2.2em}
+td.ex{color:var(--muted);font-style:italic}
+/* Diagram */
+figure{margin:0;display:grid;gap:6px}
+figure svg{width:100%;height:auto;background:var(--surface);border:2px solid var(--line);border-radius:14px}
+figcaption{font-size:.9rem;color:var(--muted)}
+svg text{font-family:var(--body);fill:var(--ink)}
+/* Calculator */
+.calc{display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+[hidden]{display:none!important}
+.fields label{display:block;font-size:.9rem;font-weight:500}
+.fields input,.fields select{display:block;width:100%;margin-top:3px;font:inherit;font-size:1rem;padding:6px 8px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.out{background:var(--bg);border:2px dashed var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.out .big{font-family:var(--display);font-size:1.35rem;font-weight:800;color:var(--accent)}
+.warn{color:#b3261e;font-weight:600}
+@media (prefers-color-scheme: dark){.warn{color:#ff8a80}}
+details summary{cursor:pointer;font-weight:700}
+@media print{
+  body{background:#fff;color:#000;font-size:11pt}
+  nav.jump,.calc-sec,.noprint{display:none!important}
+  .card,figure svg{border-color:#999;break-inside:avoid}
+  .wrap{padding:0}
+  td.ex{color:#555}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Catapult unit · Directions</div>
+  <h1>Find your launch speed, then predict the hit</h1>
+  <p class="lead">You can't hold a speedometer up to a ping-pong ball. Instead, you measure things that are easy to measure (a distance, an angle, a height, or a time) and let the physics give you the speed. Once you know the speed <var>v</var>, you can predict where the ball will hit before you launch.</p>
+  <div class="callout">
+    <p><b>Pick one way to find the speed.</b></p>
+    <p><span class="method">Method A</span> <b>Floor range</b>: launch onto the floor and measure how far it lands. This is the main method for the real launcher, because a tape measure is very accurate.</p>
+    <p><span class="method b">Method B</span> <b>Video timing</b>: time the flight to the wall by counting video frames. Use this in the <a href="catapult-launch-lab.html">Catapult Launch Lab</a> (240 frames per second built in), or on the real launcher if Mr. Brown says to, with a phone in 240 fps slow motion.</p>
+    <p>Either way, you finish with the same steps: <b>use <var>v</var> to predict</b>, launch, and compare.</p>
+  </div>
+  <nav class="jump" aria-label="Jump to">
+    <a href="#setup">1 · Set up and measure</a>
+    <a href="#methodA">2A · Floor range</a>
+    <a href="#methodB">2B · Video timing</a>
+    <a href="#predict">3 · Predict the hit</a>
+    <a href="#changes">4 · When something changes</a>
+    <a href="#mistakes">Check your work</a>
+    <a href="#calc">Check-my-math calculator</a>
+  </nav>
+</header>
+
+<!-- ============ Diagram ============ -->
+<figure>
+  <svg viewBox="0 0 900 360" role="img" aria-label="Side view: the catapult releases the ball at height h zero and angle theta. The ball either lands on the floor a distance R away, or hits a wall a distance d away at height y.">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4501a"/></marker>
+      <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fe0"/></marker>
+    </defs>
+    <!-- floor and wall -->
+    <line x1="20" y1="310" x2="880" y2="310" stroke="#8a8279" stroke-width="3"/>
+    <rect x="700" y="40" width="22" height="270" fill="#e8e2d8" stroke="#8a8279" stroke-width="2"/>
+    <text x="728" y="58" font-size="15">wall</text>
+    <!-- launcher (simple) -->
+    <rect x="110" y="292" width="140" height="18" rx="3" fill="#9aa3ad"/>
+    <rect x="185" y="236" width="12" height="58" fill="#9aa3ad"/>
+    <line x1="191" y1="240" x2="163" y2="206" stroke="#6b7480" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="191" cy="240" r="6" fill="#444"/><text x="200" y="262" font-size="13" style="fill:#5c564e">pivot</text>
+    <circle cx="156" cy="198" r="10" fill="#f4f1ea" stroke="#555" stroke-width="2"/>
+    <!-- h0 -->
+    <line x1="156" y1="208" x2="156" y2="306" stroke="#2f6fe0" stroke-width="2.5" marker-start="url(#ab)" marker-end="url(#ab)"/>
+    <text x="164" y="270" font-size="18" font-style="italic" style="fill:#2f6fe0">h₀</text>
+    <!-- angle -->
+    <line x1="156" y1="198" x2="250" y2="198" stroke="#8a8279" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="156" y1="198" x2="232" y2="134" stroke="#c4501a" stroke-width="3" marker-end="url(#ar)"/>
+    <path d="M206,198 A50,50 0 0 0 194,166" fill="none" stroke="#c4501a" stroke-width="2"/>
+    <text x="212" y="186" font-size="18" font-style="italic" style="fill:#c4501a">θ</text>
+    <text x="238" y="130" font-size="17" font-style="italic" style="fill:#c4501a">v</text>
+    <!-- path to wall -->
+    <path d="M156,198 Q420,-20 700,172" fill="none" stroke="#c4501a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <circle cx="690" cy="172" r="9" fill="#f4f1ea" stroke="#555" stroke-width="2"/>
+    <!-- y -->
+    <line x1="676" y1="176" x2="676" y2="306" stroke="#2f6fe0" stroke-width="2.5" marker-start="url(#ab)" marker-end="url(#ab)"/>
+    <text x="650" y="250" font-size="18" font-style="italic" style="fill:#2f6fe0">y</text>
+    <!-- floor path (no wall) -->
+    <path d="M156,198 Q360,30 560,302" fill="none" stroke="#8a8279" stroke-width="2" stroke-dasharray="6 6"/>
+    <circle cx="560" cy="300" r="8" fill="#f4f1ea" stroke="#555" stroke-width="2"/>
+    <text x="380" y="300" font-size="13" style="fill:#5c564e">floor shot (Method A)</text>
+    <!-- R and d -->
+    <line x1="156" y1="324" x2="556" y2="324" stroke="#2f6fe0" stroke-width="2.5" marker-start="url(#ab)" marker-end="url(#ab)"/>
+    <text x="340" y="346" font-size="18" font-style="italic" style="fill:#2f6fe0">R</text>
+    <line x1="156" y1="318" x2="156" y2="330" stroke="#2f6fe0" stroke-width="2"/>
+    <line x1="156" y1="22" x2="696" y2="22" stroke="#2f6fe0" stroke-width="2.5" marker-start="url(#ab)" marker-end="url(#ab)"/>
+    <text x="420" y="16" font-size="18" font-style="italic" style="fill:#2f6fe0">d</text>
+    <line x1="156" y1="16" x2="156" y2="196" stroke="#8a8279" stroke-width="1" stroke-dasharray="3 5"/>
+  </svg>
+  <figcaption>Every distance (<var>R</var> and <var>d</var>) is measured along the floor starting <b>right under the ball at the moment it leaves the cup</b>, not from the back of the launcher. <var>h₀</var> is the height of the ball when it leaves the cup. <var>θ</var> is the angle the ball flies off at, measured up from level.</figcaption>
+</figure>
+
+<!-- ============ 1. Setup ============ -->
+<section id="setup">
+  <h2><span class="stepnum">1</span>Set up and measure your launcher</h2>
+  <div class="two">
+    <div class="card">
+      <div class="label">You need</div>
+      <ul class="do">
+        <li>Your launcher, set the way Mr. Brown set it (bands and stop hole)</li>
+        <li>Ping-pong ball dusted with chalk</li>
+        <li>Tape measure or meter sticks, masking tape, butcher paper</li>
+        <li>Protractor (or a phone angle app)</li>
+        <li>Calculator <b>in degree mode</b></li>
+        <li>Safety glasses for everyone in your team</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label">Team jobs (rotate each round)</div>
+      <ul class="do">
+        <li><b>Launcher:</b> cocks, loads and fires. Calls "Clear!" first.</li>
+        <li><b>Spotter:</b> watches where the ball lands or hits and marks it.</li>
+        <li><b>Recorder:</b> writes every number in the data table, with units.</li>
+      </ul>
+      <p class="tip"><b>Safety:</b> glasses on during launches. Nobody stands in front of the launcher. Ping-pong balls only.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Measure these two things first (both methods need them)</h3>
+    <ol class="do">
+      <li><b>Lock the arm against the stop bar</b> by hand, with the ball in the cup. This is where the ball is at the moment it leaves the cup.</li>
+      <li><b>Mark the release point on the floor.</b> Hang a string with a small weight (or hold a meter stick straight up) from the middle of the ball down to the floor. Put a piece of tape there and draw a line on it. This is your <b>zero</b> for every distance.</li>
+      <li><b>Release height <var>h₀</var>:</b> measure from the floor straight up to the <b>middle of the ball</b>. Write it in meters (for example 30 cm = 0.30 m).</li>
+      <li><b>Launch angle <var>θ</var>:</b> with the arm against the stop, the ball sits above and a little behind the pivot, and it flies off at a right angle to the line from the pivot to the ball. So measure the angle that line makes with the floor (on the back side), then
+        <div class="eq" style="margin-top:6px"><var>θ</var> = 90° − (angle of the pivot-to-ball line above the floor)</div>
+        <span style="font-size:.95rem">Example: the line from the pivot to the ball is tilted 50° up from the floor, so <var>θ</var> = 90° − 50° = 40°. In the Launch Lab, use the close-up camera and read <var>θ</var> straight off the protractor.</span></li>
+      <li>Check with Mr. Brown that your angle looks right before you go on. A wrong angle throws off everything after it.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 2A. Floor range ============ -->
+<section id="methodA">
+  <h2><span class="stepnum">2A</span>Find the speed from floor range <span class="method">Method A</span></h2>
+  <p>The ball's range depends on how fast it leaves the cup. Measure the range, and you can work backward to the speed.</p>
+
+  <div class="card">
+    <h3>Steps</h3>
+    <ol class="do">
+      <li>Tape butcher paper on the floor where the ball usually lands (do one test shot to find the spot).</li>
+      <li>Dust the ball with chalk. Launch it onto the floor. Circle the chalk mark and write "1" next to it.</li>
+      <li>Do it two more times (marks 2 and 3). If one shot is way off from the others (more than about 10 cm), check for something loose, then redo that shot.</li>
+      <li>Measure from the release-point tape <b>straight out along the floor</b> to the middle of each chalk mark. That is the range <var>R</var> for each shot.</li>
+      <li>Average the three ranges: add them and divide by 3.</li>
+      <li>Put your average <var>R</var>, <var>θ</var> and <var>h₀</var> into the speed formula below.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Data table: floor range</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Setting</th><th>Bands</th><th>Stop hole</th><th><var>θ</var> (°)</th><th><var>h₀</var> (m)</th><th>Shot 1 <var>R</var> (m)</th><th>Shot 2 <var>R</var> (m)</th><th>Shot 3 <var>R</var> (m)</th><th>Average <var>R</var> (m)</th><th><var>v</var> (m/s)</th></tr></thead>
+      <tbody>
+        <tr><td class="ex">Example</td><td class="ex">2</td><td class="ex">B</td><td class="ex">40</td><td class="ex">0.30</td><td class="ex">2.80</td><td class="ex">2.86</td><td class="ex">2.83</td><td class="ex">2.83</td><td class="ex">5.00</td></tr>
+        <tr><td>Round 1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td>Round 2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td>Round 3</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td>Round 4</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3>The speed formula (floor range)</h3>
+    <div class="eq">
+      <var>v</var>² =
+      <span class="frac"><span><var>g</var> · <var>R</var>²</span><span>2 · cos²<var>θ</var> · ( <var>h₀</var> + <var>R</var> · tan<var>θ</var> )</span></span>
+      &nbsp;&nbsp; then &nbsp;&nbsp; <var>v</var> = √(<var>v</var>²)
+      <span class="note"><var>g</var> = 9.8 m/s². cos²<var>θ</var> means (cos <var>θ</var>) × (cos <var>θ</var>). All lengths in meters.</span>
+    </div>
+    <p class="tip"><b>Where does this come from?</b> The ball moves sideways at a steady speed (<var>v</var> cos<var>θ</var>) while gravity pulls it down. Write "it travels <var>R</var> sideways in the same time it falls from <var>h₀</var> to the floor," and solve that for <var>v</var>. Ask Mr. Brown if you want to see the algebra.</p>
+
+    <div class="work">
+      <div class="label">Worked example</div>
+      <p>Measured: <var>R</var> = 2.83 m, <var>θ</var> = 40°, <var>h₀</var> = 0.30 m.</p>
+      <ol>
+        <li>Trig values: <span class="m">cos 40° = 0.7660, &nbsp;tan 40° = 0.8391</span></li>
+        <li>Top: <span class="m">9.8 × 2.83² = 9.8 × 8.009 = 78.49</span></li>
+        <li>Inside the parentheses: <span class="m">0.30 + 2.83 × 0.8391 = 0.30 + 2.375 = 2.675</span></li>
+        <li>Bottom: <span class="m">2 × 0.7660² × 2.675 = 2 × 0.5868 × 2.675 = 3.139</span></li>
+        <li><span class="m"><var>v</var>² = 78.49 ÷ 3.139 = 25.00</span></li>
+        <li><span class="m"><var>v</var> = √25.00 = </span><span class="ans">5.00 m/s</span></li>
+      </ol>
+    </div>
+    <details>
+      <summary>Why not use the short formula <var>v</var> = √(<var>R g</var> ÷ sin 2<var>θ</var>)?</summary>
+      <p style="margin-top:8px">That shortcut is only true when the ball lands at the same height it started. Our ball starts 0.30 m up, so it stays in the air longer and goes farther. The shortcut gives √(2.83 × 9.8 ÷ sin 80°) = 5.31 m/s, which is 6% too fast. At a 2 m wall, that mistake moves your prediction up by about 13 cm. Use the full formula.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 2B. Video ============ -->
+<section id="methodB">
+  <h2><span class="stepnum">2B</span>Find the speed from video timing <span class="method b">Method B</span></h2>
+  <p>If you know how long the ball takes to reach the wall, you know how fast it was going sideways. Video gives you that time: every frame is a tiny slice of time.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>In the Catapult Launch Lab</h3>
+      <ol class="do">
+        <li>Load your build and type the launcher number Mr. Brown gave you. Set the stop hole, band peg and bands to match your setting.</li>
+        <li>Set the wall distance <var>d</var> (start with 2.00 m) and press <b>Launch at the wall</b>.</li>
+        <li>Use <b>◀ 1</b> and <b>1 ▶</b> (or the arrow keys) to step frame by frame.</li>
+        <li>Write down the <b>release frame</b>: the first frame where the arm is against the stop bar and the ball has left the cup.</li>
+        <li>Write down the <b>wall frame</b>: the first frame where the ball touches the wall.</li>
+        <li>Read <var>θ</var> from the protractor (close-up camera), <var>h₀</var> from the meter stick, and the hit height on the wall stick (you'll use that to check yourself).</li>
+        <li>Launch 2 more times and do the same. Use the average number of frames.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>On the real launcher (only if Mr. Brown says to)</h3>
+      <ol class="do">
+        <li>Set the phone camera to <b>slow motion at 240 fps</b>. Normal 30 fps video is not good enough (see the box below).</li>
+        <li>Put the phone on a stand or the floor, <b>2 to 3 m to the side</b>, so it sees the release point and the wall in the same shot. Don't hold it by hand and don't pan.</li>
+        <li>Light the area well. Slow motion gets dark and blurry in a dim room.</li>
+        <li>Record 3 launches. Use a frame-by-frame app (or the phone's slow-mo editor) to find the release frame and the wall frame for each one.</li>
+        <li>Measure <var>d</var> on the floor from the release-point tape to the wall.</li>
+        <li>Check the real frame rate: some phones save "240 fps" video at a different rate. Ask Mr. Brown, or film a stopwatch for 2 seconds and count the frames.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Data table: video timing</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Setting</th><th><var>θ</var> (°)</th><th><var>h₀</var> (m)</th><th><var>d</var> (m)</th><th>Release frame</th><th>Wall frame</th><th>Frames in the air</th><th>Frame rate (fps)</th><th><var>t</var> (s)</th><th><var>v</var> (m/s)</th></tr></thead>
+      <tbody>
+        <tr><td class="ex">Example</td><td class="ex">40</td><td class="ex">0.30</td><td class="ex">2.00</td><td class="ex">41</td><td class="ex">166</td><td class="ex">125</td><td class="ex">240</td><td class="ex">0.521</td><td class="ex">5.01</td></tr>
+        <tr><td>Launch 1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td>Launch 2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td>Launch 3</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        <tr><td><b>Average</b></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3>The speed formulas (video timing)</h3>
+    <div class="eq">
+      <var>t</var> = <span class="frac"><span>frames in the air</span><span>frame rate</span></span>
+      &nbsp;&nbsp;&nbsp;&nbsp;
+      <var>v</var> = <span class="frac"><span><var>d</var></span><span><var>t</var> · cos<var>θ</var></span></span>
+      <span class="note"><var>d</var> ÷ <var>t</var> is the sideways speed. Dividing by cos<var>θ</var> turns it into the full launch speed.</span>
+    </div>
+    <div class="work">
+      <div class="label">Worked example</div>
+      <p>Measured: release frame 41, wall frame 166, frame rate 240 fps, <var>d</var> = 2.00 m, <var>θ</var> = 40°.</p>
+      <ol>
+        <li>Frames in the air: <span class="m">166 − 41 = 125 frames</span></li>
+        <li>Time: <span class="m"><var>t</var> = 125 ÷ 240 = 0.521 s</span></li>
+        <li>Sideways speed: <span class="m">2.00 ÷ 0.521 = 3.84 m/s</span></li>
+        <li>Launch speed: <span class="m"><var>v</var> = 3.84 ÷ cos 40° = 3.84 ÷ 0.7660 = </span><span class="ans">5.01 m/s</span></li>
+      </ol>
+      <p>That matches Method A (5.00 m/s) for the same launcher. Good sign.</p>
+    </div>
+    <p class="tip"><b>Check yourself:</b> put your <var>v</var> into the wall formula in Step 3 with the same <var>d</var>. The height you get should match where the ball actually hit the wall within a few centimeters. If it doesn't, recount your frames or re-read <var>θ</var>.</p>
+  </div>
+
+  <div class="card">
+    <h3>Why every frame matters</h3>
+    <p>The whole flight is only about half a second. Being off by just one frame changes your answer:</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Camera</th><th>One frame is</th><th>Frames counted</th><th><var>v</var> you'd get</th></tr></thead>
+      <tbody>
+        <tr><td>240 fps slow-mo</td><td>0.004 s</td><td>124 / 125 / 126</td><td>5.05 / 5.01 / 4.97 m/s (less than 1% change)</td></tr>
+        <tr><td>30 fps normal video</td><td>0.033 s</td><td>15 / 16</td><td>5.22 / 4.90 m/s (more than 6% change)</td></tr>
+      </tbody>
+    </table></div>
+    <p>That is why last year's phone timing didn't work well and why the floor-range method is the main one. If you use video, use 240 fps, a phone that doesn't move, and the average of 3 launches.</p>
+  </div>
+</section>
+
+<!-- ============ 3. Predict ============ -->
+<section id="predict">
+  <h2><span class="stepnum">3</span>Use <var>v</var> to predict the hit</h2>
+
+  <div class="card">
+    <h3>Predict the height on the wall</h3>
+    <ol class="do">
+      <li>Measure the wall distance <var>d</var> from the release-point tape to the wall.</li>
+      <li>Find the time to reach the wall: <div class="eq" style="margin-top:6px"><var>t</var> = <span class="frac"><span><var>d</var></span><span><var>v</var> · cos<var>θ</var></span></span></div></li>
+      <li>Find the height when it gets there: <div class="eq" style="margin-top:6px"><var>y</var> = <var>h₀</var> + <var>v</var> · sin<var>θ</var> · <var>t</var> − ½ · <var>g</var> · <var>t</var>²</div></li>
+      <li>Tape a sticky note on the wall paper at height <var>y</var>, with your team name. Show Mr. Brown your work <b>before</b> you launch.</li>
+      <li>Launch once. Measure the middle of the chalk mark. Error = actual height − predicted height. Record it in your prediction log.</li>
+    </ol>
+    <div class="work">
+      <div class="label">Worked example</div>
+      <p>From Step 2: <var>v</var> = 5.00 m/s, <var>θ</var> = 40°, <var>h₀</var> = 0.30 m. The wall is <var>d</var> = 2.00 m away.</p>
+      <ol>
+        <li><span class="m"><var>t</var> = 2.00 ÷ (5.00 × 0.7660) = 2.00 ÷ 3.830 = 0.522 s</span></li>
+        <li>Going up: <span class="m">5.00 × sin 40° × 0.522 = 5.00 × 0.6428 × 0.522 = 1.678 m</span></li>
+        <li>Gravity pulls down: <span class="m">½ × 9.8 × 0.522² = 4.9 × 0.2726 = 1.336 m</span></li>
+        <li><span class="m"><var>y</var> = 0.30 + 1.678 − 1.336 = </span><span class="ans">0.64 m</span> (64 cm up the wall)</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Predict where to put a container (Launch Lab part 2, or a floor target)</h3>
+    <p>Now you're solving for the <b>distance</b> where the ball comes down to the height of the container rim. In the Launch Lab the rim is 0.25 m high unless Mr. Brown changes it. For a flat target on the floor, the rim height is 0.</p>
+    <ol class="do">
+      <li>Split the speed: sideways <var>v<sub>x</sub></var> = <var>v</var> cos<var>θ</var>, upward <var>v<sub>y</sub></var> = <var>v</var> sin<var>θ</var>.</li>
+      <li>Let <var>Δh</var> = <var>h₀</var> − rim height (how far above the rim the ball starts).</li>
+      <li>Time to come down to the rim:
+        <div class="eq" style="margin-top:6px"><var>t</var> = <span class="frac"><span><var>v<sub>y</sub></var> + √( <var>v<sub>y</sub></var>² + 2 · <var>g</var> · <var>Δh</var> )</span><span><var>g</var></span></span></div></li>
+      <li>Distance: <var>x</var> = <var>v<sub>x</sub></var> · <var>t</var>. Put the center of the container there (measured from the release point).</li>
+    </ol>
+    <div class="work">
+      <div class="label">Worked example</div>
+      <p><var>v</var> = 5.00 m/s, <var>θ</var> = 40°, <var>h₀</var> = 0.30 m, rim height 0.25 m.</p>
+      <ol>
+        <li><span class="m"><var>v<sub>x</sub></var> = 5.00 × 0.7660 = 3.830 m/s, &nbsp; <var>v<sub>y</sub></var> = 5.00 × 0.6428 = 3.214 m/s</span></li>
+        <li><span class="m"><var>Δh</var> = 0.30 − 0.25 = 0.05 m</span></li>
+        <li><span class="m">√(3.214² + 2 × 9.8 × 0.05) = √(10.33 + 0.98) = √11.31 = 3.363</span></li>
+        <li><span class="m"><var>t</var> = (3.214 + 3.363) ÷ 9.8 = 0.671 s</span></li>
+        <li><span class="m"><var>x</var> = 3.830 × 0.671 = </span><span class="ans">2.57 m</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. Changes ============ -->
+<section id="changes">
+  <h2><span class="stepnum">4</span>When something changes</h2>
+  <p>When your prediction misses, Mr. Brown changes one setting. Before you measure anything, <b>write down whether you think the hit will go up or down, and why.</b> Then redo only what the change affects:</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What changed</th><th>What else changes</th><th>What you redo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Number of rubber bands</b></td><td><var>v</var> changes. <var>θ</var> and <var>h₀</var> stay the same.</td><td>New speed (Step 2A or 2B), then predict (Step 3).</td></tr>
+      <tr><td><b>Stop bar hole</b></td><td><var>θ</var>, <var>h₀</var>, the release point <b>and</b> <var>v</var> all change (the arm swings a different amount).</td><td>Everything: Step 1, Step 2, Step 3. Move your release-point tape.</td></tr>
+      <tr><td><b>Band peg hole</b></td><td><var>v</var> changes.</td><td>New speed, then predict.</td></tr>
+      <tr><td><b>Wall distance</b></td><td>Nothing about the launcher. Same <var>v</var>, <var>θ</var>, <var>h₀</var>.</td><td>Only Step 3, with the new <var>d</var>. Pure math check.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ Mistakes ============ -->
+<section id="mistakes">
+  <h2>Check your work before you launch</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Most common mistakes</h3>
+      <ul class="do">
+        <li><b>Calculator in radians.</b> Test it: cos 60 should be 0.5. If not, switch to degrees.</li>
+        <li><b>Centimeters mixed with meters.</b> Every length in meters: 283 cm = 2.83 m.</li>
+        <li><b>Measuring from the wrong spot.</b> Distances start under the ball at release, not at the base of the launcher.</li>
+        <li><b>Using the arm angle as <var>θ</var>.</b> <var>θ</var> = 90° − the arm line's angle (see Step 1).</li>
+        <li><b>Forgetting to square.</b> <var>R</var>², cos²<var>θ</var>, and <var>t</var>² are all squared.</li>
+        <li><b>Old speed after a stop change.</b> New stop hole means a new <var>v</var>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Does my answer make sense?</h3>
+      <ul class="do">
+        <li>Our launchers shoot roughly <b>3 to 8 m/s</b>. Way outside that? Recheck.</li>
+        <li>Time to a 2 m wall should be about <b>0.3 to 0.8 s</b>.</li>
+        <li>More bands should give a bigger <var>v</var> and a higher wall hit.</li>
+        <li>If <var>y</var> comes out negative, the ball hits the floor before the wall. Tell Mr. Brown.</li>
+      </ul>
+      <p class="good"><b>If you miss:</b> that's part of the lab. In your log, write the error and your best guess at why (angle reading, release point, a loose part, air drag, measuring the mark). Your reasoning is graded, not just the hit.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Calculator ============ -->
+<section id="calc" class="calc-sec">
+  <h2>Check-my-math calculator</h2>
+  <p>Do the math on paper first, then use this to check it. It uses the same formulas as above.</p>
+  <div class="card calc">
+    <div class="fields">
+      <label>Launch angle <var>θ</var> (degrees)<input id="cTh" type="number" step="0.5" value="40"></label>
+      <label>Release height <var>h₀</var> (m)<input id="cH" type="number" step="0.01" value="0.30"></label>
+      <label>How I found the speed
+        <select id="cMode"><option value="range">Method A: floor range</option><option value="video">Method B: video timing</option><option value="known">I already know v</option></select></label>
+    </div>
+    <div class="fields" id="fRange">
+      <label>Average floor range <var>R</var> (m)<input id="cR" type="number" step="0.01" value="2.83"></label>
+    </div>
+    <div class="fields" id="fVideo" hidden>
+      <label>Frames in the air<input id="cF" type="number" step="1" value="125"></label>
+      <label>Frame rate (fps)<input id="cFps" type="number" step="1" value="240"></label>
+      <label>Wall distance used for timing (m)<input id="cDv" type="number" step="0.01" value="2.00"></label>
+    </div>
+    <div class="fields" id="fKnown" hidden>
+      <label>Launch speed <var>v</var> (m/s)<input id="cV" type="number" step="0.01" value="5.00"></label>
+    </div>
+    <div class="fields">
+      <label>Wall distance to predict <var>d</var> (m)<input id="cD" type="number" step="0.01" value="2.00"></label>
+      <label>Container rim height (m, 0 for floor)<input id="cRim" type="number" step="0.01" value="0.25"></label>
+    </div>
+    <div class="out" id="cOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<p class="noprint" style="color:var(--muted);font-size:.9rem">Related: <a href="catapult-launch-lab.html">Catapult Launch Lab</a> · <a href="catapult-assembly.html">Assemble the Catapult Launcher</a> · <a href="index.html">All class resources</a>. Tip: print this page (Ctrl+P) to get the data tables on paper.</p>
+
+</div>
+
+<script>
+(function () {
+  var g = 9.8, rad = Math.PI / 180;
+  var $ = function (id) { return document.getElementById(id); };
+  function num(id) { return parseFloat($(id).value); }
+  function f(x, n) { return x.toFixed(n); }
+  function update() {
+    var mode = $('cMode').value;
+    $('fRange').hidden = mode !== 'range'; $('fVideo').hidden = mode !== 'video'; $('fKnown').hidden = mode !== 'known';
+    var th = num('cTh'), h0 = num('cH'), out = $('cOut'), v, how;
+    if (!(th > 0 && th < 90) || !(h0 >= 0)) { out.innerHTML = '<span class="warn">Type an angle between 0 and 90 degrees and a release height in meters.</span>'; return; }
+    var c = Math.cos(th * rad), s = Math.sin(th * rad), tn = Math.tan(th * rad);
+    if (mode === 'range') {
+      var R = num('cR');
+      if (!(R > 0)) { out.innerHTML = '<span class="warn">Type your average floor range in meters.</span>'; return; }
+      v = Math.sqrt(g * R * R / (2 * c * c * (h0 + R * tn)));
+      how = 'v² = ' + f(g * R * R, 2) + ' ÷ ' + f(2 * c * c * (h0 + R * tn), 3);
+    } else if (mode === 'video') {
+      var F = num('cF'), fps = num('cFps'), dv = num('cDv');
+      if (!(F > 0 && fps > 0 && dv > 0)) { out.innerHTML = '<span class="warn">Type frames, frame rate and wall distance.</span>'; return; }
+      var tv = F / fps; v = dv / (tv * c);
+      how = 't = ' + F + ' ÷ ' + fps + ' = ' + f(tv, 3) + ' s, v = ' + f(dv, 2) + ' ÷ (' + f(tv, 3) + ' × ' + f(c, 4) + ')';
+    } else {
+      v = num('cV'); how = 'speed you typed';
+      if (!(v > 0)) { out.innerHTML = '<span class="warn">Type your launch speed in m/s.</span>'; return; }
+    }
+    var html = '<div>Launch speed <var>v</var> = <span class="big">' + f(v, 2) + ' m/s</span> <span style="color:var(--muted);font-size:.9rem">(' + how + ')</span></div>';
+    if (v > 0 && (v < 2 || v > 10)) html += '<div class="warn">That speed is outside what our launchers usually do (about 3 to 8 m/s). Check units and degree mode.</div>';
+    var d = num('cD');
+    if (d > 0) {
+      var t = d / (v * c), y = h0 + v * s * t - 0.5 * g * t * t;
+      html += '<div>Wall at ' + f(d, 2) + ' m: time <b>' + f(t, 3) + ' s</b>, hit height <span class="big">' + f(y, 2) + ' m</span></div>';
+      if (y < 0) html += '<div class="warn">Negative height: the ball lands on the floor before it reaches the wall.</div>';
+    }
+    var rim = num('cRim');
+    if (rim >= 0) {
+      var vx = v * c, vy = v * s, disc = vy * vy + 2 * g * (h0 - rim);
+      if (disc < 0) html += '<div class="warn">The ball never gets as high as that rim.</div>';
+      else { var tc = (vy + Math.sqrt(disc)) / g; html += '<div>Comes down to ' + f(rim, 2) + ' m high at <span class="big">' + f(vx * tc, 2) + ' m</span> from the release point (time ' + f(tc, 3) + ' s)</div>'; }
+    }
+    out.innerHTML = html;
+  }
+  ['cTh', 'cH', 'cMode', 'cR', 'cF', 'cFps', 'cDv', 'cV', 'cD', 'cRim'].forEach(function (id) { $(id).addEventListener('input', update); });
+  update();
+})();
+</script>
+</body>
+</html>
