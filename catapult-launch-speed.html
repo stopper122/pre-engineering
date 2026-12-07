@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="access/guard.js?v=7"></script>
+<script src="access/guard.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Find Your Catapult's Launch Speed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -104,12 +104,12 @@ details summary{cursor:pointer;font-weight:700}
 <header>
   <div class="eyebrow">Catapult unit · Directions</div>
   <h1>Find your launch speed, then predict the hit</h1>
-  <p class="lead">You can't hold a speedometer up to a ping-pong ball. Instead, you measure things that are easy to measure (a distance, an angle, a height, or a time) and let the physics give you the speed. Once you know the speed <var>v</var>, you can predict where the ball will hit before you launch.</p>
+  <p class="lead">You can't hold a speedometer up to a flying foam ball. Instead, you measure things that are easy to measure (a distance, an angle, a height, or a time) and let the physics give you the speed. Once you know the speed <var>v</var>, you can predict where the ball will hit before you launch.</p>
   <div class="callout">
     <p><b>Pick one way to find the speed.</b></p>
-    <p><span class="method">Method A</span> <b>Floor range</b>: launch onto the floor and measure how far it lands. This is the main method for the real launcher, because a tape measure is very accurate.</p>
-    <p><span class="method b">Method B</span> <b>Video timing</b>: time the flight to the wall by counting video frames. Use this in the <a href="catapult-launch-lab.html">Catapult Launch Lab</a> (240 frames per second built in), or on the real launcher if Mr. Brown says to, with a phone in 240 fps slow motion.</p>
-    <p>Either way, you finish with the same steps: <b>use <var>v</var> to predict</b>, launch, and compare.</p>
+    <p><span class="method">Method A</span> <b>Floor range</b>: launch onto the floor and measure how far it lands. No video needed, just a tape measure.</p>
+    <p><span class="method b">Method B</span> <b>Video timing (wall test)</b>: film the launch at the wall in 240 fps slow motion and count the frames. Count them in the <a href="catapult-video.html">Video Frame Stepper</a>, then let the <a href="catapult-calculator.html">Catapult Flight Calculator</a> show every step of the math, all the way to where the ball will land. The <a href="catapult-launch-lab.html">Catapult Launch Lab</a> works the same way with a built-in 240 fps camera.</p>
+    <p>Use the method Mr. Brown assigns. Either way, you finish with the same steps: <b>use <var>v</var> to predict</b>, launch, and compare.</p>
   </div>
   <nav class="jump" aria-label="Jump to">
     <a href="#setup">1 · Set up and measure</a>
@@ -119,6 +119,8 @@ details summary{cursor:pointer;font-weight:700}
     <a href="#changes">4 · When something changes</a>
     <a href="#mistakes">Check your work</a>
     <a href="#calc">Check-my-math calculator</a>
+    <a href="catapult-calculator.html">Flight Calculator (video method)</a>
+    <a href="catapult-video.html">Video Frame Stepper</a>
   </nav>
 </header>
 
@@ -177,7 +179,7 @@ details summary{cursor:pointer;font-weight:700}
       <div class="label">You need</div>
       <ul class="do">
         <li>Your launcher, set the way Mr. Brown set it (bands and stop hole)</li>
-        <li>Ping-pong ball dusted with chalk</li>
+        <li>Foam ball (the Nerf-style ball from the bin), dusted with chalk</li>
         <li>Tape measure or meter sticks, masking tape, butcher paper</li>
         <li>Protractor (or a phone angle app)</li>
         <li>Calculator <b>in degree mode</b></li>
@@ -191,7 +193,7 @@ details summary{cursor:pointer;font-weight:700}
         <li><b>Spotter:</b> watches where the ball lands or hits and marks it.</li>
         <li><b>Recorder:</b> writes every number in the data table, with units.</li>
       </ul>
-      <p class="tip"><b>Safety:</b> glasses on during launches. Nobody stands in front of the launcher. Ping-pong balls only.</p>
+      <p class="tip"><b>Safety:</b> glasses on during launches. Nobody stands in front of the launcher. Foam balls only.</p>
     </div>
   </div>
 
@@ -246,7 +248,7 @@ details summary{cursor:pointer;font-weight:700}
       <var>v</var>² =
       <span class="frac"><span><var>g</var> · <var>R</var>²</span><span>2 · cos²<var>θ</var> · ( <var>h₀</var> + <var>R</var> · tan<var>θ</var> )</span></span>
       &nbsp;&nbsp; then &nbsp;&nbsp; <var>v</var> = √(<var>v</var>²)
-      <span class="note"><var>g</var> = 9.8 m/s². cos²<var>θ</var> means (cos <var>θ</var>) × (cos <var>θ</var>). All lengths in meters.</span>
+      <span class="note"><var>g</var> = 9.81 m/s². cos²<var>θ</var> means (cos <var>θ</var>) × (cos <var>θ</var>). All lengths in meters.</span>
     </div>
     <p class="tip"><b>Where does this come from?</b> The ball moves sideways at a steady speed (<var>v</var> cos<var>θ</var>) while gravity pulls it down. Write "it travels <var>R</var> sideways in the same time it falls from <var>h₀</var> to the floor," and solve that for <var>v</var>. Ask Mr. Brown if you want to see the algebra.</p>
 
@@ -255,16 +257,16 @@ details summary{cursor:pointer;font-weight:700}
       <p>Measured: <var>R</var> = 2.83 m, <var>θ</var> = 40°, <var>h₀</var> = 0.30 m.</p>
       <ol>
         <li>Trig values: <span class="m">cos 40° = 0.7660, &nbsp;tan 40° = 0.8391</span></li>
-        <li>Top: <span class="m">9.8 × 2.83² = 9.8 × 8.009 = 78.49</span></li>
+        <li>Top: <span class="m">9.81 × 2.83² = 9.81 × 8.009 = 78.57</span></li>
         <li>Inside the parentheses: <span class="m">0.30 + 2.83 × 0.8391 = 0.30 + 2.375 = 2.675</span></li>
         <li>Bottom: <span class="m">2 × 0.7660² × 2.675 = 2 × 0.5868 × 2.675 = 3.139</span></li>
-        <li><span class="m"><var>v</var>² = 78.49 ÷ 3.139 = 25.00</span></li>
-        <li><span class="m"><var>v</var> = √25.00 = </span><span class="ans">5.00 m/s</span></li>
+        <li><span class="m"><var>v</var>² = 78.57 ÷ 3.139 = 25.03</span></li>
+        <li><span class="m"><var>v</var> = √25.03 = </span><span class="ans">5.00 m/s</span></li>
       </ol>
     </div>
     <details>
       <summary>Why not use the short formula <var>v</var> = √(<var>R g</var> ÷ sin 2<var>θ</var>)?</summary>
-      <p style="margin-top:8px">That shortcut is only true when the ball lands at the same height it started. Our ball starts 0.30 m up, so it stays in the air longer and goes farther. The shortcut gives √(2.83 × 9.8 ÷ sin 80°) = 5.31 m/s, which is 6% too fast. At a 2 m wall, that mistake moves your prediction up by about 13 cm. Use the full formula.</p>
+      <p style="margin-top:8px">That shortcut is only true when the ball lands at the same height it started. Our ball starts 0.30 m up, so it stays in the air longer and goes farther. The shortcut gives √(2.83 × 9.81 ÷ sin 80°) = 5.31 m/s, which is 6% too fast. At a 2 m wall, that mistake moves your prediction up by about 13 cm. Use the full formula.</p>
     </details>
   </div>
 </section>
@@ -288,12 +290,12 @@ details summary{cursor:pointer;font-weight:700}
       </ol>
     </div>
     <div class="card">
-      <h3>On the real launcher (only if Mr. Brown says to)</h3>
+      <h3>On the real launcher</h3>
       <ol class="do">
         <li>Set the phone camera to <b>slow motion at 240 fps</b>. Normal 30 fps video is not good enough (see the box below).</li>
         <li>Put the phone on a stand or the floor, <b>2 to 3 m to the side</b>, so it sees the release point and the wall in the same shot. Don't hold it by hand and don't pan.</li>
         <li>Light the area well. Slow motion gets dark and blurry in a dim room.</li>
-        <li>Record 3 launches. Use a frame-by-frame app (or the phone's slow-mo editor) to find the release frame and the wall frame for each one.</li>
+        <li>Record 3 launches. Open each one in the <a href="catapult-video.html">Video Frame Stepper</a> and mark the release frame and the wall frame. It counts the frames and sends them to the <a href="catapult-calculator.html">calculator</a>.</li>
         <li>Measure <var>d</var> on the floor from the release-point tape to the wall.</li>
         <li>Check the real frame rate: some phones save "240 fps" video at a different rate. Ask Mr. Brown, or film a stopwatch for 2 seconds and count the frames.</li>
       </ol>
@@ -346,7 +348,7 @@ details summary{cursor:pointer;font-weight:700}
         <tr><td>30 fps normal video</td><td>0.033 s</td><td>15 / 16</td><td>5.22 / 4.90 m/s (more than 6% change)</td></tr>
       </tbody>
     </table></div>
-    <p>That is why last year's phone timing didn't work well and why the floor-range method is the main one. If you use video, use 240 fps, a phone that doesn't move, and the average of 3 launches.</p>
+    <p>That is why normal video doesn't work. Use 240 fps slow motion, a phone that doesn't move, and the average of 3 launches.</p>
   </div>
 </section>
 
@@ -369,8 +371,8 @@ details summary{cursor:pointer;font-weight:700}
       <ol>
         <li><span class="m"><var>t</var> = 2.00 ÷ (5.00 × 0.7660) = 2.00 ÷ 3.830 = 0.522 s</span></li>
         <li>Going up: <span class="m">5.00 × sin 40° × 0.522 = 5.00 × 0.6428 × 0.522 = 1.678 m</span></li>
-        <li>Gravity pulls down: <span class="m">½ × 9.8 × 0.522² = 4.9 × 0.2726 = 1.336 m</span></li>
-        <li><span class="m"><var>y</var> = 0.30 + 1.678 − 1.336 = </span><span class="ans">0.64 m</span> (64 cm up the wall)</li>
+        <li>Gravity pulls down: <span class="m">½ × 9.81 × 0.522² = 4.905 × 0.2726 = 1.337 m</span></li>
+        <li><span class="m"><var>y</var> = 0.30 + 1.678 − 1.337 = </span><span class="ans">0.64 m</span> (64 cm up the wall)</li>
       </ol>
     </div>
   </div>
@@ -391,9 +393,9 @@ details summary{cursor:pointer;font-weight:700}
       <ol>
         <li><span class="m"><var>v<sub>x</sub></var> = 5.00 × 0.7660 = 3.830 m/s, &nbsp; <var>v<sub>y</sub></var> = 5.00 × 0.6428 = 3.214 m/s</span></li>
         <li><span class="m"><var>Δh</var> = 0.30 − 0.25 = 0.05 m</span></li>
-        <li><span class="m">√(3.214² + 2 × 9.8 × 0.05) = √(10.33 + 0.98) = √11.31 = 3.363</span></li>
-        <li><span class="m"><var>t</var> = (3.214 + 3.363) ÷ 9.8 = 0.671 s</span></li>
-        <li><span class="m"><var>x</var> = 3.830 × 0.671 = </span><span class="ans">2.57 m</span></li>
+        <li><span class="m">√(3.214² + 2 × 9.81 × 0.05) = √(10.33 + 0.98) = √11.31 = 3.363</span></li>
+        <li><span class="m"><var>t</var> = (3.214 + 3.363) ÷ 9.81 = 0.670 s</span></li>
+        <li><span class="m"><var>x</var> = 3.830 × 0.670 = </span><span class="ans">2.57 m</span></li>
       </ol>
     </div>
   </div>
@@ -438,6 +440,7 @@ details summary{cursor:pointer;font-weight:700}
         <li>If <var>y</var> comes out negative, the ball hits the floor before the wall. Tell Mr. Brown.</li>
       </ul>
       <p class="good"><b>If you miss:</b> that's part of the lab. In your log, write the error and your best guess at why (angle reading, release point, a loose part, air drag, measuring the mark). Your reasoning is graded, not just the hit.</p>
+      <p class="tip"><b>Foam balls and air:</b> our math ignores air, but a light foam ball gets slowed by it. On longer shots the real ball usually lands a little short of the prediction and hits the wall a little low. If all your misses go the same way, that is probably air drag, and you can say so in your log.</p>
     </div>
   </div>
 </section>
@@ -478,7 +481,7 @@ details summary{cursor:pointer;font-weight:700}
 
 <script>
 (function () {
-  var g = 9.8, rad = Math.PI / 180;
+  var g = 9.81, rad = Math.PI / 180;
   var $ = function (id) { return document.getElementById(id); };
   function num(id) { return parseFloat($(id).value); }
   function f(x, n) { return x.toFixed(n); }

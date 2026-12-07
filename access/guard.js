@@ -42,6 +42,8 @@
     { id: 'pe-catapult-build-lab', group: 'Engineering Labs/Tools', name: 'Catapult Build Lab (3D steps)', site: 'pe', path: ['catapult-build-lab.html'], url: PE + 'catapult-build-lab.html' },
     { id: 'pe-catapult-builder', group: 'Engineering Labs/Tools', name: 'Catapult Builder', site: 'pe', path: ['catapult-builder.html'], url: PE + 'catapult-builder.html' },
     { id: 'pe-catapult-speed', group: 'Engineering Labs/Tools', name: 'Catapult launch speed directions', site: 'pe', path: ['catapult-launch-speed.html'], url: PE + 'catapult-launch-speed.html' },
+    { id: 'pe-catapult-calc', group: 'Engineering Labs/Tools', name: 'Catapult Flight Calculator', site: 'pe', path: ['catapult-calculator.html'], url: PE + 'catapult-calculator.html' },
+    { id: 'pe-catapult-video', group: 'Engineering Labs/Tools', name: 'Video Frame Stepper (catapult)', site: 'pe', path: ['catapult-video.html'], url: PE + 'catapult-video.html' },
     { id: 'pe-catapult-launch', group: 'Engineering Labs/Tools', name: 'Catapult Launch Lab', site: 'pe', path: ['catapult-launch-lab.html'], url: PE + 'catapult-launch-lab.html' },
     { id: 'cad-app', group: 'Engineering Labs/Tools', name: 'Classroom CAD (regular mode)', site: 'cad', path: null, without: ['final', 'practice'], url: CAD },
 

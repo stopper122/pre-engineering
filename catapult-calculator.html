@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="access/guard.js?v=8"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catapult Flight Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+/* Same look as the other catapult pages: orange accent, light and dark mode. */
+:root{
+  --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --blue:#2f6fe0; --blue-soft:#e3ecfc;
+  --green:#1f7a45; --green-soft:#e0f2e7; --red:#b3261e; --red-soft:#fde7e5;
+  --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Lexend","Verdana",system-ui,sans-serif;
+  --math:"Cambria Math","STIX Two Math","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
+  --accent:#ff9a5c; --accent-soft:#3a2518; --blue:#7fa8ff; --blue-soft:#1c2740;
+  --green:#6fd39a; --green-soft:#16301f; --red:#ff8a80; --red-soft:#3a1c1a; color-scheme:dark }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.55}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:16px;padding-block:28px 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+section,.card{min-width:0}
+li,p{overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,2.6rem);font-weight:800}
+h2{font-size:1.45rem;font-weight:800}
+h3{font-size:1.12rem;font-weight:600}
+p{margin:0;max-width:72ch}
+a{color:var(--accent)}
+var{font-style:italic;font-family:var(--math);font-size:1.08em}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lead{color:var(--muted)}
+header{display:grid;gap:10px}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px}
+nav.jump a{font-size:.85rem;font-weight:500;text-decoration:none;color:var(--ink);border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px}
+nav.jump a:hover{border-color:var(--accent);color:var(--accent)}
+section{display:grid;gap:14px;scroll-margin-top:12px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.stepnum{display:inline-grid;place-items:center;min-width:2em;font-family:var(--display);font-weight:800;color:#fff;background:var(--accent);border-radius:10px;padding:2px 10px;margin-right:8px}
+.label{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.tip{background:var(--blue-soft);border-radius:10px;padding:10px 14px;font-size:.97rem}
+.tip b:first-child{color:var(--blue)}
+ol.do,ul.do{margin:0;padding-left:1.4em;display:grid;gap:6px}
+ol.do li::marker{color:var(--accent);font-weight:700}
+/* Measuring figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.figs figure.wide{grid-column:1/-1;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:700px){.figs figure.wide{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;display:grid;gap:8px;align-content:start;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px}
+figure svg{width:100%;height:auto;display:block;border-radius:10px;background:#fff}
+figcaption{font-size:.93rem}
+figcaption b{color:var(--accent)}
+svg text{font-family:var(--body)}
+/* Inputs */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.fields label,.trial label{display:block;font-size:.92rem;font-weight:500}
+.fields input,.fields select,.trial input{display:block;width:100%;margin-top:4px;font:inherit;font-size:1.05rem;padding:7px 9px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+.hint{display:block;font-size:.8rem;color:var(--muted);font-weight:400;margin-top:3px}
+.sym{display:inline-block;min-width:1.6em;font-family:var(--math);font-style:italic;font-weight:700;color:var(--accent);font-size:1.1em}
+.trials{display:grid;gap:8px}
+.trial{display:grid;grid-template-columns:90px repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.trial .n{font-weight:700;padding-bottom:10px}
+.trial output{display:block;padding:7px 9px;font-weight:700;font-size:1.05rem;border:2px dashed var(--line);border-radius:9px;margin-top:4px;min-height:2.4em}
+@media (max-width:620px){.trial{grid-template-columns:repeat(3,minmax(0,1fr))}.trial .n{grid-column:1/-1;padding:0}}
+.choice{display:flex;flex-wrap:wrap;gap:8px}
+.choice label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font-size:.95rem;background:var(--bg)}
+.choice label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.choice input{accent-color:var(--accent);width:18px;height:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+/* Results */
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.step .num{font-family:var(--display);font-weight:800;font-size:1.7rem;color:var(--accent);line-height:1}
+.step h3{font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);font-family:var(--body);font-weight:700}
+.step .f{font-family:var(--math);font-size:1.35rem;margin-top:2px}
+.step .sub{font-family:var(--math);font-size:1.12rem;color:var(--muted);overflow-wrap:anywhere}
+.step .res{font-family:var(--math);font-size:1.2rem;font-weight:700}
+.step .res b{color:var(--accent)}
+.step .why{font-size:.9rem;color:var(--muted);margin-top:4px}
+.step.dim{opacity:.45}
+.target{background:var(--accent-soft);border:3px solid var(--accent);border-radius:16px;padding:16px 18px;display:grid;gap:6px}
+.target .big{font-family:var(--display);font-size:clamp(1.6rem,5vw,2.3rem);font-weight:800;color:var(--accent);line-height:1.1}
+.check{border-radius:12px;padding:10px 14px;font-size:.97rem}
+.check.ok{background:var(--green-soft)}
+.check.ok b:first-child{color:var(--green)}
+.check.bad{background:var(--red-soft)}
+.check.bad b:first-child{color:var(--red)}
+.missing{color:var(--muted);font-style:italic}
+@media print{
+  body{background:#fff;color:#000;font-size:10.5pt}
+  .noprint,nav.jump,#measure{display:none!important}
+  .card,.step,.target{break-inside:avoid;border-color:#999}
+  input,select{border:1px solid #999!important;background:#fff!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Catapult unit · Calculator</div>
+  <h1>Catapult flight calculator</h1>
+  <p class="lead">Wall test data → launch velocity → where the ball will land. Type in what you measured, and the calculator shows every step: the formula, your numbers plugged in, and the answer. Copy the steps into your engineering log.</p>
+  <nav class="jump noprint" aria-label="Jump to">
+    <a href="#measure">How to measure</a>
+    <a href="#data">Enter your data</a>
+    <a href="#work">See the math</a>
+    <a href="catapult-video.html">Video Frame Stepper</a>
+    <a href="catapult-launch-speed.html">Full directions</a>
+  </nav>
+</header>
+
+<!-- ================= How to measure ================= -->
+<section id="measure">
+  <h2>How to measure</h2>
+  <div class="figs">
+
+    <figure class="wide">
+      <svg viewBox="250 -110 1349 2060" role="img" aria-label="The V5 launcher with its arm against the stop bar. A dashed line runs from the pivot bolt to the middle of the ball. The ball flies off at a right angle to that line. A plumb line drops from the ball to the floor, showing the release height.">
+        <image href="catapult-calculator/launcher-at-stop.jpg" x="0" y="0" width="1599" height="1873"/>
+        <defs>
+          <marker id="mo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4501a"/></marker>
+          <marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fe0"/></marker>
+        </defs>
+        <!-- pivot to ball line -->
+        <line x1="1105" y1="1048" x2="690" y2="140" stroke="#c4501a" stroke-width="9" stroke-dasharray="26 16"/>
+        <circle cx="1105" cy="1048" r="26" fill="none" stroke="#c4501a" stroke-width="9"/>
+        <text x="1150" y="1065" font-size="58" font-weight="700" fill="#c4501a">pivot</text>
+        <!-- velocity, perpendicular -->
+        <line x1="690" y1="140" x2="1000" y2="-2" stroke="#c4501a" stroke-width="12" marker-end="url(#mo)"/>
+        <line x1="690" y1="140" x2="1030" y2="140" stroke="#5c564e" stroke-width="6" stroke-dasharray="18 12"/>
+        <path d="M870,140 A180,180 0 0 0 854,65" fill="none" stroke="#c4501a" stroke-width="8"/>
+        <text x="900" y="118" font-size="70" font-style="italic" font-weight="700" fill="#c4501a">θ</text>
+        <!-- right angle mark -->
+        <path d="M673,103 L709,87 L726,124" fill="none" stroke="#c4501a" stroke-width="6"/>
+        <text x="1035" y="20" font-size="50" font-weight="700" fill="#c4501a">ball flies</text>
+        <text x="1035" y="72" font-size="50" font-weight="700" fill="#c4501a">this way</text>
+        <!-- plumb line and h0 -->
+        <line x1="690" y1="225" x2="690" y2="1840" stroke="#2f6fe0" stroke-width="6" stroke-dasharray="14 12"/>
+        <line x1="560" y1="225" x2="560" y2="1835" stroke="#2f6fe0" stroke-width="10" marker-start="url(#mb)" marker-end="url(#mb)"/>
+        <line x1="530" y1="140" x2="700" y2="140" stroke="#2f6fe0" stroke-width="5"/>
+        <text x="405" y="1000" font-size="88" font-style="italic" font-weight="700" fill="#2f6fe0">h₀</text>
+        <rect x="610" y="1830" width="160" height="22" fill="#2f6fe0"/>
+        <text x="690" y="1925" font-size="56" font-weight="700" fill="#2f6fe0" text-anchor="middle">tape on floor = 0 m</text>
+      </svg>
+      <figcaption><b><var>h₀</var> (release height):</b> push the arm against the stop bar with the ball in the cup. Hang a string with a small weight from the <b>middle of the ball</b> to the floor. Measure that height, and put a piece of tape on the floor where the string touches. That tape is your 0 m mark.<br><b><var>θ</var> (launch angle):</b> the ball flies off at a right angle (90°) to the dashed line from the pivot bolt to the middle of the ball. Measure that line's angle from the floor, then <var>θ</var> = 90° − that angle. Check it in your slow-motion video: the ball's first few frames should head off at the same angle.</figcaption>
+    </figure>
+
+    <figure>
+      <svg viewBox="0 0 560 430" role="img" aria-label="Top view of the room. The launcher faces the wall. The distance d is measured along the floor from the 0 m tape to the wall. The phone sits on a stand 2 to 3 meters off to the side, so it sees the launcher and the wall.">
+        <defs>
+          <marker id="tb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fe0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="560" height="430" fill="#fbfaf7"/>
+        <text x="16" y="28" font-size="15" font-weight="700" fill="#5c564e">TOP VIEW (looking down)</text>
+        <!-- wall -->
+        <rect x="490" y="40" width="22" height="210" fill="#e3ddd2" stroke="#8a8279" stroke-width="2"/>
+        <text x="476" y="270" font-size="15" fill="#1d1a16" text-anchor="middle">wall + paper</text>
+        <!-- launcher -->
+        <rect x="58" y="120" width="70" height="50" rx="4" fill="#9aa3ad"/>
+        <text x="93" y="104" font-size="14" fill="#1d1a16" text-anchor="middle">launcher</text>
+        <!-- tape mark -->
+        <rect x="104" y="180" width="8" height="34" fill="#2f6fe0"/>
+        <text x="108" y="232" font-size="13" fill="#2f6fe0" text-anchor="middle">0 m tape</text>
+        <!-- flight line -->
+        <line x1="108" y1="145" x2="488" y2="145" stroke="#c4501a" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>
+        <circle cx="478" cy="145" r="9" fill="#fff" stroke="#555" stroke-width="2"/>
+        <!-- d -->
+        <line x1="112" y1="197" x2="486" y2="197" stroke="#2f6fe0" stroke-width="3" marker-start="url(#tb)" marker-end="url(#tb)"/>
+        <text x="300" y="190" font-size="22" font-style="italic" font-weight="700" fill="#2f6fe0" text-anchor="middle">d</text>
+        <!-- phone and view -->
+        <path d="M300,365 L40,90 L540,90 Z" fill="#c4501a" fill-opacity=".08" stroke="#c4501a" stroke-opacity=".35" stroke-dasharray="6 6"/>
+        <rect x="284" y="352" width="32" height="54" rx="6" fill="#1d1a16"/>
+        <circle cx="300" cy="360" r="4" fill="#9fd0ff"/>
+        <text x="330" y="378" font-size="14" fill="#1d1a16">phone on a stand,</text>
+        <text x="330" y="396" font-size="14" fill="#1d1a16">2–3 m to the side</text>
+        <text x="300" y="300" font-size="13" fill="#c4501a" text-anchor="middle">launcher AND wall in the shot</text>
+      </svg>
+      <figcaption><b><var>d</var> (distance to wall):</b> measure along the floor from the 0 m tape (under the ball at release) straight to the wall. Not from the back of the launcher.<br><b>Filming:</b> phone on a stand, 2 to 3 m off to the side, square to the flight path. Set slow motion to <b>240 fps</b>. Don't hold it or pan. Use good light.</figcaption>
+    </figure>
+
+    <figure>
+      <svg viewBox="0 0 560 300" role="img" aria-label="Three video frames. Frame 0: the arm hits the stop bar and the ball leaves the cup. Middle frames: the ball is in the air; count them. Frame N: the first frame where the ball touches the wall.">
+        <rect x="0" y="0" width="560" height="300" fill="#fbfaf7"/>
+        <g font-size="14" fill="#1d1a16">
+          <!-- frame 0 -->
+          <rect x="14" y="40" width="166" height="150" rx="8" fill="#fff" stroke="#8a8279" stroke-width="2"/>
+          <text x="97" y="28" font-weight="700" text-anchor="middle" fill="#c4501a">Frame 0</text>
+          <line x1="20" y1="176" x2="174" y2="176" stroke="#8a8279" stroke-width="2"/>
+          <rect x="52" y="140" width="10" height="36" fill="#9aa3ad"/>
+          <line x1="57" y1="144" x2="44" y2="104" stroke="#6b7480" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="47" cy="94" r="9" fill="#fff" stroke="#555" stroke-width="2"/>
+          <rect x="160" y="60" width="12" height="116" fill="#e3ddd2" stroke="#8a8279"/>
+          <text x="97" y="214" text-anchor="middle">arm hits the stop,</text>
+          <text x="97" y="232" text-anchor="middle">ball leaves the cup</text>
+          <!-- middle -->
+          <rect x="197" y="40" width="166" height="150" rx="8" fill="#fff" stroke="#8a8279" stroke-width="2"/>
+          <text x="280" y="28" font-weight="700" text-anchor="middle" fill="#5c564e">Frames 1, 2, 3 …</text>
+          <line x1="203" y1="176" x2="357" y2="176" stroke="#8a8279" stroke-width="2"/>
+          <path d="M230,94 Q290,40 340,80" fill="none" stroke="#c4501a" stroke-width="2" stroke-dasharray="3 6"/>
+          <circle cx="285" cy="64" r="9" fill="#fff" stroke="#555" stroke-width="2"/>
+          <rect x="343" y="60" width="12" height="116" fill="#e3ddd2" stroke="#8a8279"/>
+          <text x="280" y="214" text-anchor="middle">ball in the air:</text>
+          <text x="280" y="232" text-anchor="middle">keep stepping</text>
+          <!-- frame N -->
+          <rect x="380" y="40" width="166" height="150" rx="8" fill="#fff" stroke="#8a8279" stroke-width="2"/>
+          <text x="463" y="28" font-weight="700" text-anchor="middle" fill="#c4501a">Frame N</text>
+          <line x1="386" y1="176" x2="540" y2="176" stroke="#8a8279" stroke-width="2"/>
+          <rect x="526" y="60" width="12" height="116" fill="#e3ddd2" stroke="#8a8279"/>
+          <circle cx="517" cy="92" r="9" fill="#fff" stroke="#555" stroke-width="2"/>
+          <text x="463" y="214" text-anchor="middle">FIRST frame the ball</text>
+          <text x="463" y="232" text-anchor="middle">touches the wall</text>
+        </g>
+        <text x="280" y="275" font-size="16" font-weight="700" text-anchor="middle" fill="#2f6fe0">N = wall frame − release frame</text>
+      </svg>
+      <figcaption><b>N (frame intervals):</b> step through the video one frame at a time. Call the release frame 0 and count to the first frame where the ball touches the wall. If your app shows frame numbers, N = wall frame − release frame. Use the recording rate (240), not the playback speed.<br><b>Easy way to count:</b> open your video in the <a href="catapult-video.html">Video Frame Stepper</a>. It counts N for you and sends it here.<br><b>Bonus:</b> the chalk mark on the wall gives you the hit height, which lets the calculator check your angle.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ================= Data ================= -->
+<section id="data">
+  <h2><span class="stepnum">A</span>Enter your data</h2>
+  <div class="card">
+    <div class="fields">
+      <label>Team / launcher <span class="hint">optional, shows on your printout</span><input id="team" type="text" placeholder="e.g. Team 4, launcher 12"></label>
+      <label>Setting <span class="hint">optional: bands, stop hole</span><input id="setting" type="text" placeholder="e.g. 2 bands, stop B"></label>
+    </div>
+    <div class="fields">
+      <label><span class="sym">d</span> Distance to wall (m)<span class="hint">0 m tape to the wall</span><input id="d" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label><span class="sym">h₀</span> Release height (m)<span class="hint">floor to the middle of the ball</span><input id="h0" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label><span class="sym">D</span> Ball diameter (cm)<span class="hint">optional, makes it more accurate</span><input id="dia" type="number" step="0.1" min="0" inputmode="decimal"></label>
+      <label><span class="sym">fps</span> Recording rate (frames per second)<span class="hint">usually 240 for slow motion</span><input id="fps" type="number" step="1" min="1" value="240" inputmode="numeric"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Video frames <span class="hint" style="display:inline">(do 1 to 3 launches; the calculator averages them)</span></h3>
+    <div class="trials" id="trials"></div>
+    <p class="tip"><b>Tip:</b> the <a href="catapult-video.html">Video Frame Stepper</a> can fill these in for you. If you counted with the release as frame 0, leave "release frame" at 0 and type your count as the wall frame.</p>
+  </div>
+
+  <div class="card">
+    <h3>Launch angle: how do you want to get <var>θ</var>?</h3>
+    <div class="choice" role="radiogroup">
+      <label><input type="radio" name="am" value="measured" checked> I measured <var>θ</var> (degrees)</label>
+      <label><input type="radio" name="am" value="wall"> Use the chalk mark on the wall instead</label>
+    </div>
+    <div class="fields">
+      <label id="thBox"><span class="sym">θ</span> Launch angle (degrees)<span class="hint">angle the ball leaves at, up from level</span><input id="th" type="number" step="0.5" min="0" max="89" inputmode="decimal"></label>
+      <label><span class="sym">y<sub>w</sub></span> Wall mark height (m) <span class="hint" id="ywHint">optional: floor to the middle of the chalk mark; used to check your work</span><input id="yw" type="number" step="0.01" min="0" inputmode="decimal"></label>
+    </div>
+    <p class="tip" id="wallTip" hidden><b>Why this works:</b> you know how long the ball took to reach the wall and how high it hit. That is enough to work out how fast it was going up when it left the cup, so you don't need a protractor. It is usually more accurate than measuring the angle by hand.</p>
+  </div>
+
+  <div class="card">
+    <h3>What are you predicting?</h3>
+    <div class="choice" role="radiogroup">
+      <label><input type="radio" name="tg" value="floor" checked> Where it lands on the floor</label>
+      <label><input type="radio" name="tg" value="rim"> Where to put a container</label>
+    </div>
+    <div class="fields" id="rimBox" hidden>
+      <label><span class="sym">y<sub>c</sub></span> Container rim height (m)<span class="hint">floor to the top edge of the container</span><input id="rim" type="number" step="0.01" min="0" value="0.25" inputmode="decimal"></label>
+    </div>
+  </div>
+
+  <div class="btns noprint">
+    <button class="primary" id="printBtn">🖨 Print my work</button>
+    <button id="exBtn">Load the worked example</button>
+    <button id="clearBtn">Clear everything</button>
+  </div>
+  <p class="hint noprint">Your numbers are saved on this computer, so you can come back to them.</p>
+</section>
+
+<!-- ================= Work ================= -->
+<section id="work">
+  <h2><span class="stepnum">B</span>See the math</h2>
+  <p class="hint" style="font-size:.9rem">Meters, seconds, degrees. <var>g</var> = 9.81 m/s². The calculator keeps every digit until the end; the numbers shown are rounded.</p>
+  <div id="printHead" class="label"></div>
+  <div class="steps" id="steps"></div>
+  <div id="target"></div>
+  <div id="checks" class="steps"></div>
+  <p class="noprint" style="color:var(--muted);font-size:.9rem">Need the full directions, the floor-range method, or the wall-height prediction? See <a href="catapult-launch-speed.html">Find your launch speed</a>. Practice in the <a href="catapult-launch-lab.html">Catapult Launch Lab</a> (it films at 240 fps too).</p>
+</section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var g = 9.81, rad = Math.PI / 180, KEY = 'catapultCalc.v1', NT = 3;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Trial rows
+  var tbox = $('trials');
+  for (var i = 1; i <= NT; i++) {
+    var row = document.createElement('div'); row.className = 'trial';
+    row.innerHTML = '<div class="n">Launch ' + i + '</div>' +
+      '<label>Release frame<input id="r' + i + '" type="number" step="1" min="0" value="0" inputmode="numeric"></label>' +
+      '<label>Wall frame<input id="w' + i + '" type="number" step="1" min="0" inputmode="numeric"></label>' +
+      '<label>N (frames in air)<output id="n' + i + '"></output></label>';
+    tbox.appendChild(row);
+  }
+
+  var ids = ['team', 'setting', 'd', 'dia', 'h0', 'fps', 'th', 'yw', 'rim'];
+  for (i = 1; i <= NT; i++) ids.push('r' + i, 'w' + i);
+
+  function val(id) { var v = $(id).value.trim(); return v === '' ? NaN : parseFloat(v); }
+  function radio(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+  function r(x, n) { if (!isFinite(x)) return '?'; return x.toFixed(n); }
+  function sig(x) { if (!isFinite(x)) return '?'; var a = Math.abs(x); return x.toFixed(a >= 100 ? 1 : a >= 10 ? 2 : 3); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function save() {
+    var o = { am: radio('am'), tg: radio('tg') };
+    ids.forEach(function (id) { o[id] = $(id).value; });
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function load(o) {
+    ids.forEach(function (id) { if (o[id] !== undefined) $(id).value = o[id]; });
+    if (o.am) document.querySelector('input[name="am"][value="' + o.am + '"]').checked = true;
+    if (o.tg) document.querySelector('input[name="tg"][value="' + o.tg + '"]').checked = true;
+  }
+
+  function step(n, title, formula, sub, res, why, dim) {
+    return '<div class="step' + (dim ? ' dim' : '') + '"><div class="num">' + n + '</div><div>' +
+      '<h3>' + title + '</h3><div class="f">' + formula + '</div>' +
+      (sub ? '<div class="sub">' + sub + '</div>' : '') +
+      (res ? '<div class="res">' + res + '</div>' : '') +
+      (why ? '<div class="why">' + why + '</div>' : '') + '</div></div>';
+  }
+  var MISS = '<span class="missing">Fill in the boxes above to see this step.</span>';
+
+  function update() {
+    var am = radio('am'), tg = radio('tg');
+    $('wallTip').hidden = am !== 'wall';
+    $('thBox').hidden = am === 'wall';
+    $('ywHint').textContent = am === 'wall' ? 'floor to the middle of the chalk mark (needed)' : 'optional: floor to the middle of the chalk mark; used to check your work';
+    $('rimBox').hidden = tg !== 'rim';
+
+    var d = val('d'), h0 = val('h0'), fps = val('fps'), th = val('th'), yw = val('yw');
+    var yc = tg === 'rim' ? val('rim') : 0;
+
+    // Frames
+    var Ns = [];
+    for (var i = 1; i <= NT; i++) {
+      var rf = val('r' + i), wf = val('w' + i), out = $('n' + i);
+      if (isFinite(wf)) {
+        var n = wf - (isFinite(rf) ? rf : 0);
+        out.textContent = n > 0 ? n : '?';
+        if (n > 0) Ns.push(n);
+      } else out.textContent = '';
+    }
+    var N = Ns.length ? Ns.reduce(function (a, b) { return a + b; }, 0) / Ns.length : NaN;
+    var html = '', k = 1;
+
+    // Step 0: average N (only if more than one launch)
+    if (Ns.length > 1) {
+      html += step('·', 'Average frames', 'N = (N₁ + N₂ + …) ÷ number of launches',
+        '(' + Ns.join(' + ') + ') ÷ ' + Ns.length, 'N = <b>' + r(N, 1) + '</b> frames',
+        'Averaging several launches cancels out small counting mistakes.');
+    }
+
+    // 1. time to wall
+    var t1 = N / fps, ok1 = isFinite(t1) && t1 > 0;
+    html += step(k++, 'Time to wall', '<var>t</var>₁ = N ÷ fps',
+      ok1 ? r(N, Ns.length > 1 ? 1 : 0) + ' ÷ ' + fps : MISS, ok1 ? '<var>t</var>₁ = <b>' + r(t1, 3) + ' s</b>' : '',
+      'Each frame is 1/' + (isFinite(fps) ? fps : 'fps') + ' of a second, so N frames is N ÷ fps seconds.', !ok1);
+
+    // 2. horizontal velocity
+    var dia = val('dia'), rb = dia > 0 ? dia / 200 : 0, dx = d - rb;
+    var vx = dx / t1, ok2 = ok1 && dx > 0;
+    if (rb > 0) html += step(k++, 'Horizontal velocity', '<var>v<sub>x</sub></var> = ( <var>d</var> − <var>r</var> ) ÷ <var>t</var>₁ &nbsp;<span style="font-size:.8em">(<var>r</var> = ball radius = <var>D</var> ÷ 2)</span>',
+      ok2 ? '( ' + r(d, 2) + ' − ' + r(rb, 3) + ' ) ÷ ' + r(t1, 3) : MISS, ok2 ? '<var>v<sub>x</sub></var> = <b>' + r(vx, 2) + ' m/s</b>' : '',
+      'The middle of the ball only travels d − r before the front of the ball touches the wall. Nothing pushes the ball sideways in the air, so its sideways speed stays the same.', !ok2);
+    else html += step(k++, 'Horizontal velocity', '<var>v<sub>x</sub></var> = <var>d</var> ÷ <var>t</var>₁',
+      ok2 ? r(d, 2) + ' ÷ ' + r(t1, 3) : MISS, ok2 ? '<var>v<sub>x</sub></var> = <b>' + r(vx, 2) + ' m/s</b>' : '',
+      'Nothing pushes the ball sideways in the air, so its sideways speed stays the same the whole flight.', !ok2);
+
+    // 3. vertical velocity
+    var vy, ok3, thUsed = th;
+    if (am === 'wall') {
+      ok3 = ok2 && isFinite(h0) && isFinite(yw);
+      vy = (yw - h0 + 0.5 * g * t1 * t1) / t1;
+      thUsed = Math.atan2(vy, vx) / rad;
+      html += step(k++, 'Initial vertical velocity (from the wall mark)',
+        '<var>v<sub>y0</sub></var> = ( <var>y<sub>w</sub></var> − <var>h₀</var> + ½ · <var>g</var> · <var>t</var>₁² ) ÷ <var>t</var>₁',
+        ok3 ? '( ' + r(yw, 2) + ' − ' + r(h0, 2) + ' + ½ × 9.81 × ' + r(t1, 3) + '² ) ÷ ' + r(t1, 3) : MISS,
+        ok3 ? '<var>v<sub>y0</sub></var> = <b>' + r(vy, 2) + ' m/s</b> &nbsp; (so the launch angle was <var>θ</var> = tan⁻¹(' + r(vy, 2) + ' ÷ ' + r(vx, 2) + ') = <b>' + r(thUsed, 1) + '°</b>)' : '',
+        'The ball rose from h₀ to the wall mark while gravity pulled it down by ½gt². Working backward gives its starting upward speed.', !ok3);
+    } else {
+      ok3 = ok2 && isFinite(th) && th > 0 && th < 90;
+      vy = vx * Math.tan(th * rad);
+      html += step(k++, 'Initial vertical velocity', '<var>v<sub>y0</sub></var> = <var>v<sub>x</sub></var> × tan(<var>θ</var>)',
+        ok3 ? r(vx, 2) + ' × tan(' + r(th, 1) + '°)' : MISS, ok3 ? '<var>v<sub>y0</sub></var> = <b>' + r(vy, 2) + ' m/s</b>' : '',
+        'The angle tells you how the launch speed splits between sideways and up. tan(θ) = up ÷ sideways.', !ok3);
+    }
+
+    // 3b. launch speed (info)
+    var v = Math.sqrt(vx * vx + vy * vy);
+    html += step(k++, 'Launch speed (for your log)', '<var>v</var> = √( <var>v<sub>x</sub></var>² + <var>v<sub>y0</sub></var>² )',
+      ok3 ? '√( ' + r(vx, 2) + '² + ' + r(vy, 2) + '² )' : MISS, ok3 ? '<var>v</var> = <b>' + r(v, 2) + ' m/s</b>' : '',
+      'Pythagorean theorem: the two parts of the velocity make a right triangle. You don\'t need v for the prediction, but it is how you compare settings (more bands = bigger v).', !ok3);
+
+    // 4. time to floor / rim
+    var dh = h0 - yc, disc = vy * vy + 2 * g * dh, t2 = (vy + Math.sqrt(disc)) / g;
+    var ok4 = ok3 && isFinite(h0) && isFinite(yc) && disc >= 0;
+    var tName = tg === 'rim' ? 'Time to come down to the rim' : 'Total time to floor';
+    var f4 = tg === 'rim'
+      ? '<var>t</var>₂ = [ <var>v<sub>y0</sub></var> + √( <var>v<sub>y0</sub></var>² + 2<var>g</var>(<var>h₀</var> − <var>y<sub>c</sub></var>) ) ] ÷ <var>g</var>'
+      : '<var>t</var>₂ = [ <var>v<sub>y0</sub></var> + √( <var>v<sub>y0</sub></var>² + 2<var>g</var><var>h₀</var> ) ] ÷ <var>g</var>';
+    var s4 = tg === 'rim'
+      ? '[ ' + r(vy, 2) + ' + √( ' + r(vy, 2) + '² + 2 × 9.81 × (' + r(h0, 2) + ' − ' + r(yc, 2) + ') ) ] ÷ 9.81'
+      : '[ ' + r(vy, 2) + ' + √( ' + r(vy, 2) + '² + 2 × 9.81 × ' + r(h0, 2) + ' ) ] ÷ 9.81';
+    var s4b = ok4 ? '= [ ' + r(vy, 2) + ' + √' + r(disc, 2) + ' ] ÷ 9.81 = [ ' + r(vy, 2) + ' + ' + r(Math.sqrt(disc), 3) + ' ] ÷ 9.81' : '';
+    html += step(k++, tName, f4, ok4 ? s4 + '<br>' + s4b : (ok3 && disc < 0 ? '<span class="missing">The ball never gets as high as that rim. Check the rim height.</span>' : MISS),
+      ok4 ? '<var>t</var>₂ = <b>' + r(t2, 3) + ' s</b>' : '',
+      'This is the full time from release until the ball comes down to ' + (tg === 'rim' ? 'the rim height' : 'the floor') + ', as if the wall weren\'t there. It comes from the falling equation y = h₀ + v<sub>y0</sub>t − ½gt², solved for t with the quadratic formula.', !ok4);
+
+    // 5. landing distance
+    var R = vx * t2, ok5 = ok4;
+    html += step(k++, tg === 'rim' ? 'Where to put the container' : 'Predicted landing distance', '<var>R</var> = <var>v<sub>x</sub></var> × <var>t</var>₂',
+      ok5 ? r(vx, 2) + ' × ' + r(t2, 3) : MISS, ok5 ? '<var>R</var> = <b>' + r(R, 2) + ' m</b>' : '',
+      'Sideways speed times time in the air = sideways distance.', !ok5);
+
+    $('steps').innerHTML = html;
+
+    // Target
+    if (ok5) {
+      $('target').innerHTML = '<div class="target"><div class="label">Target</div><div class="big">' + r(R, 2) + ' m from the 0 m tape</div><p>' +
+        (tg === 'rim' ? 'Put the <b>center of the container</b> ' + r(R, 2) + ' m (' + Math.round(R * 100) + ' cm) from the tape under the release point.'
+          : 'Put your prediction marker ' + r(R, 2) + ' m (' + Math.round(R * 100) + ' cm) out from the tape under the release point.') +
+        ' Keep the same ball, bands, stop hole and release height you used for the wall test. A foam ball is slowed by the air, so expect it to land a little short; note that in your log.</p></div>';
+    } else $('target').innerHTML = '';
+
+    // Checks
+    var ch = '';
+    if (ok2 && (t1 < 0.1 || t1 > 2)) ch += '<div class="check bad"><b>Check your frames:</b> ' + r(t1, 3) + ' s to reach the wall is unusual. Did you use the recording rate (240) and not the playback speed?</div>';
+    if (ok3 && (v < 2 || v > 10)) ch += '<div class="check bad"><b>Check your numbers:</b> our launchers usually shoot about 3 to 8 m/s, and you got ' + r(v, 2) + ' m/s. Are all lengths in meters (120 cm = 1.20 m)?</div>';
+    if (am === 'wall' && ok3 && (thUsed < 5 || thUsed > 80)) ch += '<div class="check bad"><b>Check the wall mark:</b> it gives a launch angle of ' + r(thUsed, 1) + '°, which is unlikely. Re-measure the mark height and h₀.</div>';
+    if (am === 'measured' && ok3 && isFinite(yw) && isFinite(h0)) {
+      var yPred = h0 + vy * t1 - 0.5 * g * t1 * t1, err = yw - yPred;
+      var thWall = Math.atan2((yw - h0 + 0.5 * g * t1 * t1) / t1, vx) / rad;
+      var good = Math.abs(err) <= 0.05;
+      ch += '<div class="check ' + (good ? 'ok' : 'bad') + '"><b>' + (good ? 'Wall check passed:' : 'Wall check is off:') + '</b> with your angle, the ball should have hit the wall at ' +
+        '<var>y</var> = <var>h₀</var> + <var>v<sub>y0</sub></var><var>t</var>₁ − ½<var>g</var><var>t</var>₁² = ' + r(h0, 2) + ' + ' + r(vy, 2) + ' × ' + r(t1, 3) + ' − ½ × 9.81 × ' + r(t1, 3) + '² = <b>' + r(yPred, 2) + ' m</b>. ' +
+        'The chalk mark was at ' + r(yw, 2) + ' m (' + (err >= 0 ? '+' : '') + Math.round(err * 100) + ' cm). ' +
+        (good ? 'Your measurements agree.' : 'The wall mark says your launch angle was really about ' + r(thWall, 1) + '°. Re-check θ, or switch to "Use the chalk mark on the wall" above.') + '</div>';
+    }
+    $('checks').innerHTML = ch;
+
+    var team = $('team').value.trim(), setting = $('setting').value.trim();
+    $('printHead').textContent = [team, setting, new Date().toLocaleDateString()].filter(Boolean).join(' · ');
+    save();
+  }
+
+  // Events
+  document.addEventListener('input', update);
+  document.addEventListener('change', update);
+  $('printBtn').onclick = function () { update(); window.print(); };
+  $('exBtn').onclick = function () {
+    load({ team: '', setting: 'Worked example', d: '1.20', dia: '', h0: '0.60', fps: '240', th: '45', yw: '', rim: '0.25', r1: '0', w1: '72', r2: '0', w2: '', r3: '0', w3: '', am: 'measured', tg: 'floor' });
+    update(); $('work').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('clearBtn').onclick = function () {
+    ids.forEach(function (id) { $(id).value = ''; });
+    $('fps').value = '240'; $('rim').value = '0.25';
+    for (var i = 1; i <= NT; i++) $('r' + i).value = '0';
+    update();
+  };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) load(saved); } catch (e) {}
+  update();
+})();
+</script>
+</body>
+</html>

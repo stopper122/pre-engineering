@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="access/guard.js?v=8"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Frame Stepper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f8f6f3; --surface:#ffffff; --ink:#1d1a16; --muted:#5c564e; --line:#e2dcd4;
+  --accent:#c4501a; --accent-soft:#fbe8dd; --blue:#2f6fe0; --blue-soft:#e3ecfc;
+  --green:#1f7a45; --green-soft:#e0f2e7; --red:#b3261e; --red-soft:#fde7e5;
+  --display:"Bricolage Grotesque","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Lexend","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15120f; --surface:#1f1b17; --ink:#f3eee8; --muted:#b3aaa0; --line:#3a332c;
+  --accent:#ff9a5c; --accent-soft:#3a2518; --blue:#7fa8ff; --blue-soft:#1c2740;
+  --green:#6fd39a; --green-soft:#16301f; --red:#ff8a80; --red-soft:#3a1c1a; color-scheme:dark }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:18px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);font-weight:800}
+h2{font-size:1.3rem;font-weight:800}
+p{margin:0;max-width:75ch}
+a{color:var(--accent)}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lead{color:var(--muted)}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+/* Drop zone */
+.drop{border:3px dashed var(--line);border-radius:16px;padding:36px 18px;text-align:center;display:grid;gap:10px;justify-items:center;background:var(--surface);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop.small{padding:10px 14px}.drop.small span:not(.big){display:none}.drop.small .big{font-size:1rem}
+.drop .big{font-family:var(--display);font-size:1.35rem;font-weight:800}
+/* Stage */
+.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;aspect-ratio:16/9}
+.stage video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0}
+.hud{position:absolute;left:10px;top:10px;background:rgba(10,14,18,.8);color:#fff;border-radius:10px;padding:6px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;font-weight:700;line-height:1.15;pointer-events:none}
+.hud small{display:block;font-size:12px;font-weight:400;opacity:.85}
+.tag{position:absolute;right:10px;top:10px;border-radius:8px;padding:4px 10px;font-weight:700;font-size:14px;color:#fff;pointer-events:none}
+.tag.rel{background:#c4501a}.tag.wall{background:#2f6fe0}
+.zoomnote{position:absolute;right:10px;bottom:10px;background:rgba(10,14,18,.7);color:#fff;border-radius:8px;padding:3px 9px;font-size:12px;pointer-events:none}
+/* Controls */
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover:not(:disabled){color:#fff;filter:brightness(1.08)}
+button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+button.blue:hover:not(:disabled){color:#fff;filter:brightness(1.08)}
+button.big{font-size:1.05rem;padding:10px 14px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+input[type=number],select{font:inherit;font-size:1rem;padding:6px 8px;border:2px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+label{display:block;font-size:.9rem;font-weight:500}
+.hint{font-size:.82rem;color:var(--muted)}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mark{border:2px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:4px}
+.mark .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.4rem;font-weight:700}
+.mark.rel .v{color:var(--accent)}.mark.wall .v{color:var(--blue)}
+.result{background:var(--accent-soft);border:3px solid var(--accent);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.result .big{font-family:var(--display);font-size:1.6rem;font-weight:800;color:var(--accent);line-height:1.1}
+.info{font-size:.88rem;border-radius:10px;padding:8px 12px;background:var(--blue-soft)}
+.info.warn{background:var(--red-soft)}
+.info.good{background:var(--green-soft)}
+details{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+details summary{cursor:pointer;font-weight:700}
+details ul,details ol{margin:8px 0 0;padding-left:1.3em;display:grid;gap:5px}
+kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 5px;background:var(--bg)}
+.sendrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <div class="eyebrow">Catapult unit · Video tool</div>
+    <h1>Video frame stepper</h1>
+    <p class="lead">Open your slow-motion launch video, step through it one frame at a time, and mark the release frame and the wall frame. It counts the frames (N) for you and sends them to the <a href="catapult-calculator.html">Catapult Flight Calculator</a>. Your video stays on this computer: nothing is uploaded.</p>
+  </header>
+
+  <label class="drop" id="drop" for="file">
+    <span class="big">📂 Open a video</span>
+    <span>Click to choose your slow-motion clip, or drag it here. (.mov or .mp4 from your phone)</span>
+    <input id="file" type="file" accept="video/*,.mov,.mp4,.m4v" hidden>
+  </label>
+
+  <div class="main" id="main" hidden>
+    <div style="display:grid;gap:10px;min-width:0">
+      <div class="stage" id="stage">
+        <video id="v" playsinline muted preload="auto"></video>
+        <div class="hud"><span id="fnum">Frame 0</span><small id="fsub">—</small></div>
+        <div class="tag rel" id="tagRel" hidden>RELEASE</div>
+        <div class="tag wall" id="tagWall" hidden>WALL</div>
+        <div class="zoomnote" id="zoomNote" hidden>Drag to move · double-click to reset</div>
+      </div>
+      <div class="bar">
+        <button id="bBack10" title="Back 10 frames (Shift + ←)">◀◀ 10</button>
+        <button id="bBack1" class="big" title="Back 1 frame (←)">◀ 1</button>
+        <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+        <button id="bNext1" class="big" title="Forward 1 frame (→)">1 ▶</button>
+        <button id="bNext10" title="Forward 10 frames (Shift + →)">10 ▶▶</button>
+        <label style="display:flex;align-items:center;gap:6px;margin-left:auto">Zoom
+          <select id="zoom" style="width:auto"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+      </div>
+      <div class="bar"><input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Frame"></div>
+      <p class="hint">Keys: <kbd>←</kbd> <kbd>→</kbd> one frame · <kbd>Shift</kbd> + arrow ten frames · <kbd>Space</kbd> play/pause · <kbd>R</kbd> mark release · <kbd>W</kbd> mark wall. Play runs at ¼ speed.</p>
+      <div id="fileInfo" class="info"></div>
+    </div>
+
+    <aside style="display:grid;gap:12px">
+      <div class="card">
+        <h2>1 · Mark the frames</h2>
+        <div class="marks">
+          <div class="mark rel"><span class="hint">Release frame</span><span class="v" id="mRel">—</span>
+            <button class="primary" id="bRel">Mark release</button><button id="gRel" disabled>Go to it</button></div>
+          <div class="mark wall"><span class="hint">Wall frame</span><span class="v" id="mWall">—</span>
+            <button class="blue" id="bWall">Mark wall</button><button id="gWall" disabled>Go to it</button></div>
+        </div>
+        <p class="hint"><b>Release:</b> the arm hits the stop bar and the ball leaves the cup. <b>Wall:</b> the <b>first</b> frame where the ball touches the wall.</p>
+      </div>
+
+      <div class="card">
+        <h2>2 · Recording rate</h2>
+        <label>Frames per second the phone <b>recorded</b> at
+          <input id="cap" type="number" min="1" step="1" value="240"></label>
+        <p class="hint">Usually 240 for slow motion (some phones use 120). This is the recording rate, not how fast it plays back.</p>
+      </div>
+
+      <div class="result" id="res">
+        <span class="hint">Frames in the air</span>
+        <span class="big" id="rN">N = ?</span>
+        <span id="rT">Mark both frames to get N and the time.</span>
+      </div>
+
+      <div class="card">
+        <h2>3 · Send to the calculator</h2>
+        <div class="sendrow">
+          <button id="s1" disabled>Launch 1</button><button id="s2" disabled>Launch 2</button><button id="s3" disabled>Launch 3</button>
+        </div>
+        <p class="hint" id="sendMsg">Pick which launch this video is. The calculator opens with N and the recording rate filled in.</p>
+      </div>
+    </aside>
+  </div>
+
+  <details>
+    <summary>Getting your video onto the computer (read this if the frames look wrong)</summary>
+    <ul>
+      <li><b>Film it right:</b> slow motion at <b>240 fps</b>, phone on a stand 2 to 3 m to the side, launcher and wall both in the shot, good light. See <a href="catapult-calculator.html#measure">How to measure</a>.</li>
+      <li><b>iPhone:</b> slow-motion videos play at normal speed for the first and last moment and slow in the middle. Before you share it, open it in Photos, tap <b>Edit</b>, and drag the two slow-motion markers (under the frames strip) all the way to the ends, so the whole clip is slow. Then send it with AirDrop, Google Drive or email.</li>
+      <li><b>Android:</b> most phones save slow motion already slowed down, so it should work as-is. Send it with Google Drive.</li>
+      <li><b>It won't play?</b> Some school computers can't play the iPhone "High Efficiency" (HEVC) format. On the iPhone, go to Settings → Camera → Formats → <b>Most Compatible</b> and film again. Or try a different browser (Chrome or Edge).</li>
+      <li><b>Each frame is always 1 ÷ recording rate seconds of real time</b>, no matter how slowly the video plays. That is why you type the recording rate (240), not the playback speed.</li>
+      <li><b>No phone video?</b> The <a href="catapult-launch-lab.html">Catapult Launch Lab</a> has a built-in 240 fps frame stepper.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var v = $('v'), stage = $('stage');
+  var S = { frames: null, offset: 0, dur: 1 / 30, count: 0, idx: 0, rel: null, wall: null, name: '', url: null, seeking: false, pending: null, zoom: 1, panX: 0, panY: 0, src: '' };
+  var hasRVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+
+  // ---------------- MP4 / MOV reader: frame times from the file itself ----------------
+  // Reads only the box headers and the 'moov' box (a few MB at most), never the whole video.
+  function readSlice(file, start, len) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(new DataView(r.result)); }; r.onerror = rej; r.readAsArrayBuffer(file.slice(start, start + len)); });
+  }
+  function fourcc(dv, o) { return String.fromCharCode(dv.getUint8(o), dv.getUint8(o + 1), dv.getUint8(o + 2), dv.getUint8(o + 3)); }
+  function u64(dv, o) { return dv.getUint32(o) * 4294967296 + dv.getUint32(o + 4); }
+  async function findMoov(file) {
+    var pos = 0, n = 0;
+    while (pos + 8 <= file.size && n++ < 64) {
+      var h = await readSlice(file, pos, 16), size = h.getUint32(0), type = fourcc(h, 4), hdr = 8;
+      if (size === 1) { size = u64(h, 8); hdr = 16; } else if (size === 0) size = file.size - pos;
+      if (size < 8) return null;
+      if (type === 'moov') { if (size > 200e6) return null; return await readSlice(file, pos, size); }
+      pos += size;
+    }
+    return null;
+  }
+  function children(dv, start, end) {
+    var out = [], p = start;
+    while (p + 8 <= end) {
+      var size = dv.getUint32(p), type = fourcc(dv, p + 4), hdr = 8;
+      if (size === 1) { size = u64(dv, p + 8); hdr = 16; } else if (size === 0) size = end - p;
+      if (size < 8 || p + size > end) break;
+      out.push({ type: type, start: p + hdr, end: p + size }); p += size;
+    }
+    return out;
+  }
+  function child(dv, box, type) { var c = children(dv, box.start, box.end); for (var i = 0; i < c.length; i++) if (c[i].type === type) return c[i]; return null; }
+  function parseMoov(dv) {
+    var moov = { start: 8, end: dv.byteLength };
+    var traks = children(dv, moov.start, moov.end).filter(function (b) { return b.type === 'trak'; });
+    for (var t = 0; t < traks.length; t++) {
+      var mdia = child(dv, traks[t], 'mdia'); if (!mdia) continue;
+      var hdlr = child(dv, mdia, 'hdlr'); if (!hdlr || fourcc(dv, hdlr.start + 8) !== 'vide') continue;
+      var mdhd = child(dv, mdia, 'mdhd'), ver = dv.getUint8(mdhd.start);
+      var timescale = dv.getUint32(mdhd.start + (ver === 1 ? 20 : 12));
+      var minf = child(dv, mdia, 'minf'), stbl = minf && child(dv, minf, 'stbl');
+      if (!stbl) continue;
+      var stts = child(dv, stbl, 'stts'); if (!stts) continue;
+      var n = dv.getUint32(stts.start + 4), dts = [], tcur = 0, p = stts.start + 8;
+      for (var i = 0; i < n; i++) { var cnt = dv.getUint32(p), delta = dv.getUint32(p + 4); p += 8; for (var j = 0; j < cnt; j++) { dts.push(tcur); tcur += delta; } }
+      var pts = dts.slice(), ctts = child(dv, stbl, 'ctts');
+      if (ctts) {
+        var cver = dv.getUint8(ctts.start), cn = dv.getUint32(ctts.start + 4), q = ctts.start + 8, k = 0;
+        for (i = 0; i < cn; i++) { var c2 = dv.getUint32(q), off = cver === 1 ? dv.getInt32(q + 4) : dv.getUint32(q + 4); q += 8; for (j = 0; j < c2 && k < pts.length; j++) pts[k++] += off; }
+      }
+      pts.sort(function (a, b) { return a - b; });
+      var base = pts[0];
+      return { times: pts.map(function (x) { return (x - base) / timescale; }), timescale: timescale, end: (tcur) / timescale };
+    }
+    return null;
+  }
+
+  // ---------------- Loading ----------------
+  function setInfo(html, cls) { var el = $('fileInfo'); el.className = 'info' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
+  async function openFile(file) {
+    if (!file) return;
+    if (S.url) URL.revokeObjectURL(S.url);
+    S = Object.assign(S, { frames: null, offset: 0, idx: 0, rel: null, wall: null, name: file.name, url: URL.createObjectURL(file) });
+    $('main').hidden = false; setZoom(1); $('drop').classList.add('small'); $('drop').querySelector('.big').textContent = '📂 Open a different video';
+    setInfo('Opening ' + esc(file.name) + '…');
+    var parsed = null;
+    try { var moov = await findMoov(file); if (moov) parsed = parseMoov(moov); } catch (e) { parsed = null; }
+    v.src = S.url;
+    v.onerror = function () {
+      setInfo('<b>This computer can\'t play that video.</b> It is probably the iPhone "High Efficiency" (HEVC) format. Try Chrome or Edge, or on the iPhone set Settings → Camera → Formats → Most Compatible and film again. See "Getting your video onto the computer" below.', 'warn');
+    };
+    v.onloadeddata = async function () {
+      v.onloadeddata = null;
+      if (parsed && parsed.times.length > 1) {
+        S.frames = parsed.times;
+        S.src = 'file';
+      } else {
+        S.frames = await estimateFrames();
+        S.src = 'estimate';
+      }
+      S.count = S.frames.length;
+      var d = medianDelta(S.frames); S.dur = d;
+      $('scrub').max = S.count - 1;
+      await alignOffset();
+      describe();
+      await go(0);
+      updateMarks();
+    };
+  }
+  function medianDelta(t) { var d = []; for (var i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]); d.sort(function (a, b) { return a - b; }); return d[Math.floor(d.length / 2)] || 1 / 30; }
+  // Without the file's own frame list (e.g. webm), play a moment and read the frame timestamps the browser shows.
+  function estimateFrames() {
+    return new Promise(function (res) {
+      var dur = v.duration || 1, seen = [];
+      function finish() { v.pause(); seen.sort(function (a, b) { return a - b; });
+        var d = []; for (var i = 1; i < seen.length; i++) { var x = seen[i] - seen[i - 1]; if (x > 1e-4) d.push(x); }
+        d.sort(function (a, b) { return a - b; }); var fd = d.length ? d[Math.floor(d.length / 2)] : 1 / 30;
+        // Some formats round timestamps to whole milliseconds, so snap to a common frame rate.
+        [24, 25, 30, 50, 60, 100, 120, 240, 480].forEach(function (r) { if (Math.abs(1 / fd - r) / r < 0.06) fd = 1 / r; });
+        var n = Math.max(1, Math.round(dur / fd)), out = []; for (var k = 0; k < n; k++) out.push(k * fd); res(out); }
+      if (!hasRVFC) { var out = [], n = Math.round(dur * 30); for (var k = 0; k < n; k++) out.push(k / 30); res(out); return; }
+      v.playbackRate = 0.25; v.currentTime = 0;
+      var cb = function (now, md) { seen.push(md.mediaTime); if (seen.length < 40 && !v.ended) v.requestVideoFrameCallback(cb); else finish(); };
+      v.requestVideoFrameCallback(cb);
+      v.play().catch(finish);
+      setTimeout(finish, 4000);
+    });
+  }
+  // The browser's clock can start a little after the file's first frame time; line them up.
+  function alignOffset() {
+    return new Promise(function (res) {
+      S.offset = 0;
+      if (!hasRVFC) { res(); return; }
+      var done = false; var to = setTimeout(function () { if (!done) { done = true; res(); } }, 1500);
+      v.requestVideoFrameCallback(function (now, md) { if (done) return; done = true; clearTimeout(to); S.offset = md.mediaTime - S.frames[0]; if (Math.abs(S.offset) > 1) S.offset = 0; res(); });
+      v.currentTime = 0.00001;
+    });
+  }
+  function describe() {
+    var fps = 1 / S.dur, real = (S.count - 1) / ($('cap').value || 240);
+    var msg = '<b>' + esc(S.name) + '</b>: ' + S.count.toLocaleString() + ' frames' + (S.src === 'file' ? ' (read from the file)' : ' (estimated)') + '. The file plays at about ' + fps.toFixed(fps > 100 ? 0 : 1) + ' frames per second. ';
+    var cls = '';
+    if (fps > 100) msg += 'This is the full-speed original, so every frame is there.';
+    else if (fps < 70) {
+      msg += 'If you filmed in slow motion, this is a slowed-down copy, which is fine: each frame is still 1/' + ($('cap').value || 240) + ' s of real time. (If you filmed at normal speed, it is not accurate enough. Film again in slow motion.)';
+      var t = S.frames, irregular = false;
+      for (var i = 1; i < t.length; i++) if (Math.abs(t[i] - t[i - 1] - S.dur) > S.dur * 0.5) { irregular = true; break; }
+      if (irregular) { msg += ' <b>Heads up:</b> parts of this clip play at a different speed (the slow-motion ramp). Make sure the launch is in the slow part, or fix it on the phone first (see below).'; cls = 'warn'; }
+    }
+    setInfo(msg, cls);
+  }
+
+  // ---------------- Frame stepping ----------------
+  function frameAt(time) { // index of the frame showing at media time
+    var t = time - S.offset, a = S.frames, lo = 0, hi = a.length - 1;
+    if (t <= a[0]) return 0;
+    var tol = S.dur * 0.4; // timestamps can be rounded a little
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (a[mid] <= t + tol) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+  function go(i) {
+    if (!S.frames) return Promise.resolve();
+    i = Math.max(0, Math.min(S.count - 1, Math.round(i)));
+    S.idx = i; show();
+    if (S.seeking) { S.pending = i; return Promise.resolve(); }
+    S.seeking = true;
+    return new Promise(function (res) {
+      var a = S.frames, next = i + 1 < a.length ? a[i + 1] : a[i] + S.dur;
+      var target = S.offset + a[i] + Math.min((next - a[i]) * 0.5, S.dur * 0.5);
+      var fin = function () {
+        S.seeking = false;
+        if (S.pending !== null) { var p = S.pending; S.pending = null; go(p).then(res); } else res();
+      };
+      if (hasRVFC) v.requestVideoFrameCallback(function (now, md) { var real = frameAt(md.mediaTime); if (real !== S.idx && S.pending === null) { S.idx = real; show(); } fin(); });
+      else v.addEventListener('seeked', fin, { once: true });
+      v.currentTime = target;
+      setTimeout(function () { if (S.seeking) fin(); }, 1200);
+    });
+  }
+  function show() {
+    $('fnum').textContent = 'Frame ' + S.idx;
+    var cap = +$('cap').value || 240;
+    var rel = S.rel !== null ? ' · ' + (S.idx - S.rel >= 0 ? '+' : '') + (S.idx - S.rel) + ' from release' : '';
+    $('fsub').textContent = 'of ' + (S.count - 1) + rel;
+    $('scrub').value = S.idx;
+    $('tagRel').hidden = S.idx !== S.rel; $('tagWall').hidden = S.idx !== S.wall;
+  }
+  function step(n) { pause(); go(S.idx + n); }
+  var playing = false;
+  function pause() { if (playing) { playing = false; v.pause(); $('bPlay').textContent = '▶ Play'; go(frameAt(v.currentTime)); } }
+  function play() {
+    if (!S.frames) return;
+    if (S.idx >= S.count - 1) go(0);
+    playing = true; $('bPlay').textContent = '⏸ Pause'; v.playbackRate = 0.25; v.play();
+    var tick = function () { if (!playing) return; S.idx = frameAt(v.currentTime); show(); if (v.ended) pause(); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  v.addEventListener('ended', function () { if (playing) pause(); });
+
+  // ---------------- Marks ----------------
+  var CKEY = 'catapultCalc.v1';
+  function updateMarks() {
+    $('mRel').textContent = S.rel === null ? '—' : S.rel;
+    $('mWall').textContent = S.wall === null ? '—' : S.wall;
+    $('gRel').disabled = S.rel === null; $('gWall').disabled = S.wall === null;
+    var cap = +$('cap').value, ok = S.rel !== null && S.wall !== null && S.wall > S.rel && cap > 0;
+    if (ok) {
+      var N = S.wall - S.rel, t = N / cap;
+      $('rN').textContent = 'N = ' + N + ' frames';
+      $('rT').innerHTML = 't₁ = N ÷ fps = ' + N + ' ÷ ' + cap + ' = <b>' + t.toFixed(3) + ' s</b>' + (t > 2 || t < 0.08 ? '<br><span style="color:var(--red)">That time is unusual. Check the marks and the recording rate.</span>' : '');
+    } else {
+      $('rN').textContent = 'N = ?';
+      $('rT').textContent = S.rel !== null && S.wall !== null && S.wall <= S.rel ? 'The wall frame must come after the release frame.' : 'Mark both frames to get N and the time.';
+    }
+    ['s1', 's2', 's3'].forEach(function (id) { $(id).disabled = !ok; });
+    show();
+  }
+  function send(k) {
+    var N = S.wall - S.rel, cap = +$('cap').value, o = {};
+    try { o = JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (e) { o = {}; }
+    o['r' + k] = '0'; o['w' + k] = String(N); o.fps = String(cap);
+    try { localStorage.setItem(CKEY, JSON.stringify(o)); } catch (e) {}
+    $('sendMsg').innerHTML = 'Sent N = ' + N + ' as launch ' + k + '. <a href="catapult-calculator.html#data">Open the calculator →</a>';
+    window.open('catapult-calculator.html#data', 'catapultCalc');
+  }
+
+  // ---------------- Zoom and pan ----------------
+  function setZoom(z) {
+    S.zoom = z; if (z === 1) { S.panX = 0; S.panY = 0; }
+    $('zoom').value = String(z); $('zoomNote').hidden = z === 1; applyZoom();
+  }
+  function applyZoom() {
+    var w = stage.clientWidth, h = stage.clientHeight, z = S.zoom;
+    S.panX = Math.min(0, Math.max(w - w * z, S.panX)); S.panY = Math.min(0, Math.max(h - h * z, S.panY));
+    v.style.transform = 'translate(' + S.panX + 'px,' + S.panY + 'px) scale(' + z + ')';
+  }
+  var drag = null;
+  stage.addEventListener('pointerdown', function (e) { if (S.zoom === 1) return; drag = { x: e.clientX, y: e.clientY, px: S.panX, py: S.panY }; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', function (e) { if (!drag) return; S.panX = drag.px + e.clientX - drag.x; S.panY = drag.py + e.clientY - drag.y; applyZoom(); });
+  stage.addEventListener('pointerup', function () { drag = null; });
+  stage.addEventListener('dblclick', function () { setZoom(1); });
+  $('zoom').onchange = function () {
+    var w = stage.clientWidth, h = stage.clientHeight, old = S.zoom, z = +this.value;
+    var cx = (w / 2 - S.panX) / old, cy = (h / 2 - S.panY) / old; // keep the center in place
+    S.zoom = z; S.panX = w / 2 - cx * z; S.panY = h / 2 - cy * z; $('zoomNote').hidden = z === 1; applyZoom();
+  };
+  window.addEventListener('resize', applyZoom);
+
+  // ---------------- Wiring ----------------
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  $('file').onchange = function () { openFile(this.files[0]); };
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  document.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) openFile(f); });
+  $('bBack1').onclick = function () { step(-1); }; $('bNext1').onclick = function () { step(1); };
+  $('bBack10').onclick = function () { step(-10); }; $('bNext10').onclick = function () { step(10); };
+  $('bPlay').onclick = function () { playing ? pause() : play(); };
+  $('scrub').oninput = function () { pause(); go(+this.value); };
+  $('bRel').onclick = function () { pause(); S.rel = S.idx; updateMarks(); };
+  $('bWall').onclick = function () { pause(); S.wall = S.idx; updateMarks(); };
+  $('gRel').onclick = function () { pause(); go(S.rel); };
+  $('gWall').onclick = function () { pause(); go(S.wall); };
+  $('cap').oninput = function () { updateMarks(); if (S.frames) describe(); };
+  $('s1').onclick = function () { send(1); }; $('s2').onclick = function () { send(2); }; $('s3').onclick = function () { send(3); };
+  window.addEventListener('keydown', function (e) {
+    if (!S.frames || (e.target.closest && e.target.closest('input,select,textarea'))) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(e.shiftKey ? 10 : 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); step(e.shiftKey ? -10 : -1); }
+    else if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+    else if (e.key === 'r' || e.key === 'R') $('bRel').click();
+    else if (e.key === 'w' || e.key === 'W') $('bWall').click();
+  });
+  window.PEFrameStepper = { state: function () { return S; }, go: go }; // for testing
+})();
+</script>
+</body>
+</html>
