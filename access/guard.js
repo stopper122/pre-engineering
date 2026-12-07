@@ -21,6 +21,7 @@
     { id: 'pe-practice-electricity', group: 'Pre-Engineering: Exams & exam practice', name: 'Electricity practice (on the Final Exam Practice page)', site: 'pe', path: ['final-practice.html'], section: 'e', url: PE + 'final-practice.html' },
     { id: 'pe-final-written', group: 'Pre-Engineering: Exams & exam practice', name: 'Written final (gears + electricity)', site: 'pe', path: ['final-exam.html'], url: PE + 'final-exam.html' },
     { id: 'pe-final-circuit', group: 'Pre-Engineering: Exams & exam practice', name: 'Circuit practical (Multimeter Lab exam mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['exam'], url: PE + 'multimeter-lab.html?exam=1' },
+    { id: 'pe-practice-circuit', group: 'Pre-Engineering: Exams & exam practice', name: 'Circuit practical practice (Multimeter Lab practice mode)', site: 'pe', path: ['multimeter-lab.html'], param: ['practice'], without: ['exam'], url: PE + 'multimeter-lab.html?practice=1' },
     { id: 'cad-final', group: 'Pre-Engineering: Exams & exam practice', name: 'SolidWorks practical (Classroom CAD final mode)', site: 'cad', path: ['', 'index.html'], param: ['final'], url: CAD + '?final=1' },
     { id: 'cad-practice', group: 'Pre-Engineering: Exams & exam practice', name: 'SolidWorks practice (Classroom CAD practice mode)', site: 'cad', path: ['', 'index.html'], param: ['practice'], without: ['final'], url: CAD + '?practice=1' },
 
@@ -34,7 +35,7 @@
     { id: 'cad-app', group: 'Engineering Labs/Tools', name: 'Classroom CAD (regular mode)', site: 'cad', path: null, without: ['final', 'practice'], url: CAD },
 
     { id: 'pe-ev-lab', group: 'Engineering Labs/Tools', name: 'EV Design & Test Lab', site: 'pe', path: ['ev-design-lab.html'], url: PE + 'ev-design-lab.html' },
-    { id: 'pe-multimeter', group: 'Engineering Labs/Tools', name: 'Multimeter Lab (regular practice mode)', site: 'pe', path: ['multimeter-lab.html'], without: ['exam'], url: PE + 'multimeter-lab.html' },
+    { id: 'pe-multimeter', group: 'Engineering Labs/Tools', name: 'Multimeter Lab (regular practice mode)', site: 'pe', path: ['multimeter-lab.html'], without: ['exam', 'practice'], url: PE + 'multimeter-lab.html' },
 
     { id: 'pe-labtrack', group: 'Engineering Labs/Tools', name: 'LabTrack Live (materials & tools checkout)', site: 'pe', path: ['lab-manager/', 'lab-manager/index.html'], url: PE + 'lab-manager/' },
 

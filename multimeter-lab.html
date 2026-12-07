@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="access/guard.js?v=4"></script>
+<script src="access/guard.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Multimeter Troubleshooting Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -804,6 +804,8 @@ function examIntro(){
   $('locRow').hidden=meas; $('typeRow').hidden=meas; $('checkBtn').textContent=meas?'Lock in this reading':'Submit diagnosis';
   const calc=meas&&mTask(X.cur).t==='c'; $('calcRow').hidden=!calc; if(calc){ $('calcIn').value=''; $('calcUnit').textContent=mTask(X.cur).q==='R'?'Ω':'W'; }
   $('checkBtn').textContent=calc?'Lock in my answer':meas?'Lock in this reading':'Submit diagnosis';
+  if(meas&&X.practice){ $('diagIntro').innerHTML=`<b>Practice task ${X.items.length+1} (Level ${X.cur.lv}).</b> ${mText(mTask(X.cur))} The board is working normally.${calc?' Type your answer below, then press <b>Check my answer</b>.':' Set up the meter, take the reading, then press <b>Check my answer</b> while the meter shows it.'}`;
+    $('checkBtn').textContent='Check my answer'; $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   if(meas){ $('diagIntro').innerHTML=`<b>${XROUNDS?'Part 1: ':''}Measure, task ${nMeas()+1}.</b> ${mText(mTask(X.cur))} The board is working normally.${calc?' Type your answer below, then press <b>Lock in my answer</b>.':' Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it.'} You get <b>one</b> try per task.`;
     $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   $('diagIntro').innerHTML=`<b>Part 2: Troubleshoot, fault ${nFault()+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
@@ -814,7 +816,7 @@ function examSetupBoard(){
   resetBulbs(); for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
   run.ptcTrip=false; run.fuse=true; run.probe={r:null,b:null}; run.sel='r'; run.pos=POS.findIndex(p=>p.id==='dcv2000m'); run.jack='vma';
   logRows=[]; renderLog(); $('ansLoc').value=''; $('ansType').value=''; $('ansMsg').hidden=true;
-  $('examTag').hidden=false; $('examTag').textContent=isMeas(it)?`Final practical · Measure task ${nMeas()+1} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
+  $('examTag').hidden=false; $('examTag').textContent=X.practice?`Practice · ${X.mode==='set'?'practice set':'Level '+X.mode} · task ${X.items.length+1}`:isMeas(it)?`Final practical · Measure task ${nMeas()+1} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
   examIntro(); showTab('diag'); update();
 }
 function examPick(){
@@ -918,10 +920,108 @@ function examInit(){
   else { if(!X.cur) examPick(); examSetupBoard(); }
 }
 
+// ---------- circuit practical PRACTICE mode (?practice=1) ----------
+// Same measuring tasks as the final, but students see right/wrong, the true value, how to set it up, and what went
+// wrong, after every task. Adaptive set (stops when the level is clear, like the final) or one level at a time.
+// Nothing is sent or turned in; progress is kept on this computer only.
+const PRACTICE=!EXAM&&new URLSearchParams(location.search).has('practice')&&!!window.FX;
+const PKEY='pe-circuit-practice-v1';
+const BJ={L1:'J2',L2:'J2',L3:'J3',L4:'J4'}; // jumper that carries each bulb's current
+const fmtV=v=>v.toFixed(2)+' V', fmtI=i=>i>=.2?i.toFixed(2)+' A':(i*1000).toFixed(0)+' mA';
+function pLoadHist(){ try{ return JSON.parse(localStorage.getItem(PKEY))||{sets:[],n:0,ok:0,byLv:{}}; }catch(e){ return {sets:[],n:0,ok:0,byLv:{}}; } }
+function pSaveHist(h){ try{ localStorage.setItem(PKEY,JSON.stringify(h)); }catch(e){} }
+// How to do the task, with the true answer.
+function mHow(m){
+  const want=mExpected(m), sw=m.off&&m.off.length?`Turn <b>${m.off.join(', ')}</b> OFF (others on). `:'Leave every switch on. ';
+  if(m.t==='v') return `${sw}Dial on <b>DCV 20</b>, red lead in <b>VΩmA</b>, probes on <b>${m.a}</b> and <b>${m.b}</b> (across the part). It reads about <b>${fmtV(want)}</b>.`;
+  if(m.t==='r') return `Tap bulb <b>${m.bulb}</b> to move it to the test bench (resistance is measured with no power on the part). Dial on <b>Ω 200</b>, red lead in <b>VΩmA</b>, probes on <b>Bench A</b> and <b>Bench B</b>. A cold bulb reads about <b>${want.toFixed(1)} Ω</b>.`;
+  if(m.t==='i'){ const big=m.j==='J1'; return `${sw}Tap jumper <b>${m.j}</b> to pull it out, then put the meter in its place: probes on <b>${JPOS[m.j][0]}</b> and <b>${JPOS[m.j][1]}</b>. ${big?'This is the total current (about '+fmtI(want)+'), more than 200 mA, so use <b>5A</b> with the red lead in <b>5ADC</b>.':'Dial on <b>DCA 200m</b>, red lead in <b>VΩmA</b>.'} It reads about <b>${fmtI(want)}</b>.`; }
+  const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
+  const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)), I=V/e.R;
+  Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
+  return `Measure the voltage across ${m.bulb} (DCV 20, probes on ${BPOST[m.bulb].join(' and ')}): about <b>${fmtV(V)}</b>. Measure its current at jumper <b>${BJ[m.bulb]}</b> (pull it, DCA 200m): about <b>${fmtI(I)}</b>. Then ${m.q==='R'?`R = V ÷ I = ${V.toFixed(2)} ÷ ${I.toFixed(3)} ≈ <b>${want.toFixed(1)} Ω</b>`:`P = V × I = ${V.toFixed(2)} × ${I.toFixed(3)} ≈ <b>${want.toFixed(2)} W</b>`}.${m.bulb==='L1'||m.bulb==='L2'?' (L1 and L2 share J2 because they are in series.)':''}`;
+}
+// What was set up wrong right now (empty if nothing obvious).
+function mWhy(m){
+  const out=[], p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
+  if(m.t==='c'){ const v=parseFloat(String($('calcIn').value).replace(/[^0-9.\-]/g,'')); const want=mExpected(m);
+    if(!isFinite(v)) out.push('No number was typed.'); else if(Math.abs(v-want)>.08*want){ out.push(`Your answer ${v} ${m.q==='R'?'Ω':'W'} is not close to ${m.q==='R'?want.toFixed(1)+' Ω':want.toFixed(2)+' W'}.`);
+      if(m.q==='R'&&Math.abs(v-1/want)<.1*(1/want)) out.push('It looks like you divided I ÷ V. Resistance is V ÷ I.'); }
+    return out; }
+  const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
+  if(!run.on) out.push('The meter was OFF.');
+  if(!run.fuse) out.push('The meter\'s fuse was blown (too much current on the VΩmA jack).');
+  const needK=m.t==='v'?'dcv':m.t==='r'?'ohm':'dca';
+  if(p.k!==needK) out.push(`The dial was on ${p.name}. This needs ${needK==='dcv'?'DC volts (DCV)':needK==='ohm'?'ohms (Ω)':'DC amps (DCA)'}.`);
+  else if(d===OVER) out.push(`The display showed 1 (over range) on ${p.name}. Turn to a higher range.`);
+  if(m.t==='i'&&m.j==='J1'&&!(p.a5&&run.jack==='a5')) out.push('J1 carries the total current (about 0.3-0.4 A). That needs the 5A setting with the red lead in 5ADC.');
+  if(m.t!=='i'&&run.jack==='a5') out.push('The red lead was in 5ADC. Volts and ohms need it in VΩmA.');
+  if(m.t==='v'&&!on(m.a,m.b)) out.push(`The probes were not on ${m.a} and ${m.b}.`);
+  if(m.t==='r'){ if(!run.bench||run.bench.home!==m.bulb) out.push(`Bulb ${m.bulb} was not on the test bench.`); else if(!on('BA','BB')) out.push('The probes were not on Bench A and Bench B.'); }
+  if(m.t==='i'){ if(run.jump[m.j]) out.push(`Jumper ${m.j} was still in. Pull it so the current has to go through the meter.`); if(!on(JPOS[m.j][0],JPOS[m.j][1])) out.push(`The probes were not on ${m.j}'s posts (${JPOS[m.j].join(' and ')}).`);
+    const other=JUMPS.filter(j=>j!==m.j&&!run.jump[j]); if(other.length) out.push(`Jumper ${other.join(', ')} was out too.`); }
+  if(m.t!=='r'){ const bad=SWS.filter(k=>run.sw[k]===(m.off||[]).includes(k)); if(bad.length) out.push(`Switch ${bad.join(', ')} was set wrong for this task.`); }
+  if(m.t==='v'&&JUMPS.some(j=>!run.jump[j])) out.push('A jumper was out. Put all jumpers back for voltage.');
+  return out;
+}
+function practiceStartScreen(){
+  const h=pLoadHist();
+  const lv=L=>{ const x=h.byLv[L]; return x?`${x.ok}/${x.n}`:'—'; };
+  X=null; $('examTag').hidden=true;
+  xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final Exam Practice</span>
+  <h2>Circuit Practical Practice</h2>
+  <p>Practice the measuring tasks from the final: set up the meter yourself and take real readings. After each task you see if you were right, the real value, and how to do it.</p>
+  <p class="note"><b>Practice set:</b> works like the final. Tasks get harder when you are right and easier when you miss, and it stops once your level is clear (${XMIN} to ${XMAX} tasks).<br><b>One level:</b> keep practicing one kind of task as long as you like.</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary" id="pset" type="button">Start a practice set</button>${[1,2,3,4].map(L=>`<button class="btn small" data-pl="${L}" type="button">Level ${L}</button>`).join('')}</div>
+  <p class="note">Level 1: voltage · Level 2: a bulb's resistance · Level 3: branch current (200 mA) · Level 4: total current on 5A, and Ohm's law / power from your readings.</p>
+  ${h.n?`<p class="note">On this computer: ${h.n} tasks practiced, ${h.ok} right. By level: L1 ${lv(1)} · L2 ${lv(2)} · L3 ${lv(3)} · L4 ${lv(4)}.${h.sets.length?` Last practice set level: <b>${h.sets[h.sets.length-1].toFixed(1)}</b>.`:''}</p>`:''}
+  <div class="row" style="gap:8px"><a class="btn small" href="final-practice.html">← Final Exam Practice</a><a class="btn small" href="multimeter-lab.html">Free lab (no tasks)</a></div>`);
+  $('pset').onclick=()=>practiceBegin('set');
+  document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>practiceBegin(+b.dataset.pl));
+}
+function practiceBegin(mode){ X={stage:'round',practice:true,mode,seed:FX.hash32(String(Math.random())),items:[],cur:null,name:'Practice'}; practicePick(); xov(''); examSetupBoard(); }
+function practicePick(){
+  if(X.mode==='set'){ X.seed=FX.hash32(String(Math.random())); examPick(); return; }
+  const L=X.mode, n=MPOOL[L].length, prev=X.cur?X.cur.x&7:-1; let i; do{ i=Math.floor(Math.random()*n); }while(n>1&&i===prev);
+  X.cur={lv:L,x:8+i};
+}
+function practiceCheck(){
+  const m=mTask(X.cur), box=$('ansMsg');
+  if(m.t==='c'&&!$('calcIn').value.trim()){ box.hidden=false; box.className='msg mid'; box.textContent='Type your answer first.'; return; }
+  compute(); const ok=mGrade(m), why=ok?[]:mWhy(m), how=mHow(m);
+  const d=last.display&&last.display.val;
+  X.items.push({lv:X.cur.lv,x:X.cur.x,ok});
+  const h=pLoadHist(); h.n++; if(ok) h.ok++; const bl=h.byLv[X.cur.lv]||(h.byLv[X.cur.lv]={n:0,ok:0}); bl.n++; if(ok) bl.ok++;
+  const setDone=X.mode==='set'&&measDone(); let est='';
+  if(setDone){ const sc=FX.circuitScore(X.items); h.sets.push(sc); h.sets=h.sets.slice(-20); est=sc.toFixed(1); }
+  pSaveHist(h);
+  const done=X.items.length, right=X.items.filter(i=>i.ok).length;
+  xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Practice · Task ${done} · Level ${X.cur.lv}</span>
+  <h2 style="color:var(--${ok?'good':'bad'})">${ok?'✓ Right!':'✗ Not quite'}</h2>
+  <p>${mText(m)}</p>
+  ${m.t!=='c'?`<p class="note">You locked in: <b>${xesc(d===OVER?'1 (over range)':d||'nothing')}</b> on ${xesc(curPos().name)}${run.jack==='a5'?' (red lead in 5ADC)':''}.</p>`:''}
+  ${why.length?`<div class="msg bad" style="font-weight:600"><b>What went wrong:</b><ul style="margin:4px 0 0 18px;padding:0">${why.map(w=>`<li>${w}</li>`).join('')}</ul></div>`:''}
+  <div class="msg good" style="font-weight:500"><b>How to do it:</b> ${how}</div>
+  ${setDone?`<p><b>Practice set finished:</b> ${right} of ${done} right. Your estimated level is <b>${est}</b> out of 4.</p>`:`<p class="note">This ${X.mode==='set'?'set':'session'}: ${right} of ${done} right.</p>`}
+  <div class="row" style="gap:8px">${setDone?'':`<button class="btn primary" id="pnext" type="button">Next task</button>`}<button class="btn small" id="ptry" type="button">Try this one again</button><button class="btn small${setDone?' primary':''}" id="phome" type="button">${setDone?'Back to practice menu':'Stop'}</button></div>`);
+  if(!setDone) $('pnext').onclick=()=>{ X.cur=null; practicePick(); xov(''); examSetupBoard(); };
+  $('ptry').onclick=()=>{ xov(''); examSetupBoard(); };
+  $('phome').onclick=practiceStartScreen;
+}
+function practiceInit(){
+  $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('practiceBox').hidden=true; $('scenarioTag').hidden=true;
+  $('checkBtn').onclick=()=>{ if(X&&X.cur) practiceCheck(); };
+  document.querySelector('[data-tab="diag"]').textContent='Task';
+  const menu=document.createElement('button'); menu.className='btn small'; menu.type='button'; menu.textContent='Practice menu'; menu.onclick=practiceStartScreen;
+  $('checkBtn').parentNode.appendChild(menu);
+  practiceStartScreen();
+}
+
 // ---------- boot ----------
 drawStatic(); buildMeter(); buildTeacher(); fillAnswerLists(); resetBulbs();
 const q=new URLSearchParams(location.search).get('s');
 if(EXAM){ teacherChanged(); examInit(); }
+else if(PRACTICE){ teacherChanged(); practiceInit(); }
 else if(q){ const c=decode(q); if(c){ teacherChanged(); loadScenario(c,q); showTab('diag'); } else { teacherChanged(); flash('That scenario link is broken. Ask your teacher for the code.',true); } }
 else teacherChanged();
 update(); setInterval(tick,250);
