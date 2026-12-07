@@ -156,7 +156,9 @@
       var st = api.state; if (!st || !st.off) return false;
       return toolsFor(location.href).some(function (t) { return t.section === key && st.off[t.id]; });
     }, toolsFor: toolsFor, where: where, getState: getState, fetchState: fetchState,
-    setTeacherDevice: function (on) { lsSet(LS_TEACHER, on ? { at: Date.now() } : null); } };
+    setTeacherDevice: function (on) { lsSet(LS_TEACHER, on ? { at: Date.now() } : null); },
+    // Pages that redraw their own HTML call this after drawing to hide links to turned-off tools again.
+    markLinks: function () { if (api.ready && api.state) markLinks(api.state.off || {}); } };
   window.PEAccess = api;
 
   var script = document.currentScript;

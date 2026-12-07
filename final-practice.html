@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="access/guard.js?v=8"></script>
+<script src="access/guard.js?v=9"></script>
+<script src="access/tabs.js?v=1" data-tabs-manual></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Final Exam Practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -216,6 +217,8 @@ function renderHome(){
     <div style="margin-top:10px"><button class="secondary" id="reset">Erase my practice history on this computer</button></div></details></section>`;
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => start(b.dataset.go, b.dataset.mode === 'adaptive' ? 'adaptive' : +b.dataset.mode));
   const rs = document.getElementById('reset'); if (rs) rs.onclick = () => { D.log = []; D.calc = []; persist(); render(); };
+  if (window.PEAccess && PEAccess.markLinks) PEAccess.markLinks();
+  if (window.PETabs) PETabs.mount(app);
 }
 function renderQ(){
   const sec = SECTIONS.find(x => x.key === S.part), it = BYID[S.cur.id], Q = FX.render(it, S.cur.seed), c = S.cur;

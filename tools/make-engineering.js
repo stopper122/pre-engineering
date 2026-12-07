@@ -36,8 +36,8 @@ function banner(src) {
 }
 
 function common(s, file) {
-  // Paths: guard + shared bank/calc from the parent folder, the Engineering core.js from here.
-  s = s.replace(/src="access\/guard\.js/g, 'src="../access/guard.js');
+  // Paths: guard/tabs + shared bank/calc from the parent folder, the Engineering core.js from here.
+  s = s.replace(/src="access\//g, 'src="../access/');
   if (/src="final-exam\/core\.js/.test(s)) s = s.replace(/src="final-exam\/core\.js/g, 'src="core.js');
   s = s.replace(/(src|href)="final-exam\//g, '$1="../final-exam/');
   // Classroom CAD final/practice links open in Engineering mode.
@@ -76,7 +76,8 @@ function home() {
   const m = s.match(/<section>\s*<h2>Final Exam Practice<\/h2>[\s\S]*?<\/section>/);
   if (!m) throw new Error('index.html: Final Exam Practice section not found');
   let sec = m[0].replace(/\s*<b>In Engineering\?<\/b>[^<]*<a [^>]*>[^<]*<\/a>\./, '').replace(/(classroom-cad\.pages\.dev\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
-  let h = head.replace(/src="access\/guard\.js/, 'src="../access/guard.js').replace(/<title>[^<]*<\/title>/, "<title>Mr. Brown's Engineering: Final Exam</title>");
+  if (!/src="access\/tabs\.js/.test(head)) throw new Error('index.html: access/tabs.js script tag not found');
+  let h = head.replace(/src="access\//g, 'src="../access/').replace(/<title>[^<]*<\/title>/, "<title>Mr. Brown's Engineering: Final Exam</title>");
   return banner('index.html') + h + `<body>
 <div class="wrap">
   <header>
