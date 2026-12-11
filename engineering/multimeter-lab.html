@@ -940,14 +940,21 @@ function mHow(m){
   const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
   const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)), I=V/e.R;
   Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
-  return `Measure the voltage across ${m.bulb} (DCV 20, probes on ${BPOST[m.bulb].join(' and ')}): about <b>${fmtV(V)}</b>. Measure its current at jumper <b>${BJ[m.bulb]}</b> (pull it, DCA 200m): about <b>${fmtI(I)}</b>. Then ${m.q==='R'?`R = V ÷ I = ${V.toFixed(2)} ÷ ${I.toFixed(3)} ≈ <b>${want.toFixed(1)} Ω</b>`:`P = V × I = ${V.toFixed(2)} × ${I.toFixed(3)} ≈ <b>${want.toFixed(2)} W</b>`}.${m.bulb==='L1'||m.bulb==='L2'?' (L1 and L2 share J2 because they are in series.)':''}`;
+  const J=BJ[m.bulb], ser=m.bulb==='L1'||m.bulb==='L2';
+  const why=m.bulb==='L2'?` L2 has no jumper of its own, so you can't put the meter right next to it. But L2 is in the same series loop as J2 (S2 → J2 → L1 → L2 → COM). In a series loop there is only one path, so the current is the same everywhere in it: what goes through J2 is exactly what goes through L2.`
+    :m.bulb==='L1'?` J2 sits right before L1 in the series loop, and a series loop has only one path, so J2 carries L1's current (the same current also goes through L2).`
+    :` ${J} feeds only ${m.bulb}'s branch, so it carries ${m.bulb}'s current.`;
+  return `Measure the voltage across ${m.bulb} (DCV 20, probes on ${BPOST[m.bulb].join(' and ')}): about <b>${fmtV(V)}</b>. Measure its current at jumper <b>${J}</b>: pull ${J}, dial on <b>DCA 200m</b>, red lead in <b>VΩmA</b>, probes on <b>${JPOS[J][0]}</b> and <b>${JPOS[J][1]}</b>. The meter shows about <b>${(mExpected({t:'i',j:J})*1000).toFixed(0)}</b>, which means about ${fmtI(I)} = <b>${I.toFixed(3)} A</b> (mA ÷ 1000 = A).${why} Then ${m.q==='R'?`R = V ÷ I = ${V.toFixed(2)} ÷ ${I.toFixed(3)} ≈ <b>${want.toFixed(1)} Ω</b>`:`P = V × I = ${V.toFixed(2)} × ${I.toFixed(3)} ≈ <b>${want.toFixed(2)} W</b>`}.`;
 }
 // What was set up wrong right now (empty if nothing obvious).
 function mWhy(m){
   const out=[], p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
   if(m.t==='c'){ const v=parseFloat(String($('calcIn').value).replace(/[^0-9.\-]/g,'')); const want=mExpected(m);
     if(!isFinite(v)) out.push('No number was typed.'); else if(Math.abs(v-want)>.08*want){ out.push(`Your answer ${v} ${m.q==='R'?'Ω':'W'} is not close to ${m.q==='R'?want.toFixed(1)+' Ω':want.toFixed(2)+' W'}.`);
-      if(m.q==='R'&&Math.abs(v-1/want)<.1*(1/want)) out.push('It looks like you divided I ÷ V. Resistance is V ÷ I.'); }
+      if(m.q==='R'&&Math.abs(v-1/want)<.1*(1/want)) out.push('It looks like you divided I ÷ V. Resistance is V ÷ I.');
+      const near=(a,b)=>Math.abs(a-b)<=.1*Math.abs(b);
+      if(near(v,want*1000)||near(v,want/1000)) out.push(m.q==='R'?'Off by 1000: change the current from mA to A first (mA ÷ 1000), then divide.':'Off by 1000: change the current from mA to A first (mA ÷ 1000), then multiply.');
+      else if(m.q==='P'&&v<want*.25) out.push(`That is much too small. Check your current: with the meter in place of ${BJ[m.bulb]} on DCA 200m it should read around ${(mExpected({t:'i',j:BJ[m.bulb]})*1000).toFixed(0)} (mA). If it read close to 0, the jumper was still in and the current went around the meter.`); }
     return out; }
   const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
   if(!run.on) out.push('The meter was OFF.');
