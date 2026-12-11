@@ -172,7 +172,7 @@ details summary{cursor:pointer;font-weight:700}
     <div id="tab-diag" class="rows" hidden>
       <p class="note" id="diagIntro"></p>
       <div class="row" id="locRow"><label for="ansLoc">Where is it?</label><select id="ansLoc"></select></div>
-      <div class="row" id="calcRow" hidden><label for="calcIn">Your answer</label><input id="calcIn" class="out" inputmode="decimal" autocomplete="off" style="flex:1;min-width:0"><span class="note" id="calcUnit"></span></div>
+      <div class="row" id="calcRow" hidden><label for="calcIn">Your answer</label><input id="calcIn" class="out" inputmode="text" placeholder="number, units optional (e.g. 290 mW)" autocomplete="off" style="flex:1;min-width:0"><span class="note" id="calcUnit"></span></div>
       <div class="row" id="typeRow"><label for="ansType">What kind?</label><select id="ansType"></select></div>
       <div class="row"><button class="btn primary" id="checkBtn" type="button">Check my answer</button><span class="note" id="tries"></span></div>
       <div id="ansMsg" class="msg" hidden></div>
@@ -776,8 +776,21 @@ function mExpected(m){
 }
 // Meter tasks are graded from the live meter: right function, right place, the task's switch settings, and a real
 // reading (not over range) within 5% of the true value. Typed answers (lit resistance, power) must be within 8%.
+// Typed answers understand unit prefixes (Jason 2026-12-11): "290 mW" = 0.29 W, "0.29 W" = 0.29, "1.2k" / "1.2 kΩ" = 1200 Ω.
+// q is 'P' (watts) or 'R' (ohms). Returns the value in W or Ω, or NaN if no number was typed.
+function parseAns(raw,q){
+  const t=String(raw).replace(/,/g,'').trim();
+  const mt=t.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
+  if(!mt) return parseFloat(t.replace(/[^0-9.\-]/g,''));
+  let v=parseFloat(mt[1]), u=mt[2].replace(/\s+/g,'').replace(/\.$/,'');
+  u=q==='R'?u.replace(/(Ω|ω|ohms?)$/i,''):u.replace(/(watts?|w)$/i,'');
+  const PRE={'':1,m:1e-3,u:1e-6,'µ':1e-6,'μ':1e-6,k:1e3,K:1e3,M:q==='R'?1e6:1e-3,milli:1e-3,micro:1e-6,kilo:1e3,mega:1e6};
+  const k=PRE[u]!==undefined?u:PRE[u.toLowerCase()]!==undefined?u.toLowerCase():null;
+  return k===null?v:v*PRE[k];
+}
+const hasUnit=raw=>/[a-zA-ZΩωµμ]/.test(String(raw));
 function mGrade(m){
-  if(m.t==='c'){ const v=parseFloat(String($('calcIn').value).replace(/[^0-9.\-]/g,'')); const want=mExpected(m); return isFinite(v)&&Math.abs(v-want)<=.08*want; }
+  if(m.t==='c'){ const v=parseAns($('calcIn').value,m.q); const want=mExpected(m); return isFinite(v)&&Math.abs(v-want)<=.08*want; }
   const p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
   if(!run.on||!d||d===OVER||isNaN(parseFloat(d))) return false;
   const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
@@ -865,7 +878,7 @@ function examMeasure(){
   if(calc&&!$('calcIn').value.trim()){ box.className='msg mid'; box.textContent='Type your answer first.'; return; }
   if(!calc&&(!run.on||!run.probe.r||!run.probe.b)){ box.className='msg mid'; box.textContent='Turn the meter on and place both probes first.'; return; }
   const shown=d===OVER?'1 (over range)':d;
-  box.className='msg mid'; box.innerHTML=`${calc?`Lock in your answer <b>${xesc($('calcIn').value.trim())} ${mTask(X.cur).q==='R'?'Ω':'W'}</b>`:`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>`}? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
+  box.className='msg mid'; box.innerHTML=`${calc?`Lock in your answer <b>${xesc($('calcIn').value.trim())}${hasUnit($('calcIn').value)?'':' '+(mTask(X.cur).q==='R'?'Ω':'W')}</b>`:`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>`}? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
   $('xno').onclick=()=>{ box.hidden=true; };
   $('xyes').onclick=()=>{
     compute(); const ok=mGrade(mTask(X.cur));
@@ -948,8 +961,8 @@ function mHow(m){
 // What was set up wrong right now (empty if nothing obvious).
 function mWhy(m){
   const out=[], p=curPos(), d=last.display&&last.display.val, {r,b}=run.probe;
-  if(m.t==='c'){ const v=parseFloat(String($('calcIn').value).replace(/[^0-9.\-]/g,'')); const want=mExpected(m);
-    if(!isFinite(v)) out.push('No number was typed.'); else if(Math.abs(v-want)>.08*want){ out.push(`Your answer ${v} ${m.q==='R'?'Ω':'W'} is not close to ${m.q==='R'?want.toFixed(1)+' Ω':want.toFixed(2)+' W'}.`);
+  if(m.t==='c'){ const v=parseAns($('calcIn').value,m.q); const want=mExpected(m);
+    if(!isFinite(v)) out.push('No number was typed.'); else if(Math.abs(v-want)>.08*want){ out.push(`Your answer ${xesc($('calcIn').value.trim())}${hasUnit($('calcIn').value)?'':' '+(m.q==='R'?'Ω':'W')} is not close to ${m.q==='R'?want.toFixed(1)+' Ω':want.toFixed(2)+' W'}.`);
       if(m.q==='R'&&Math.abs(v-1/want)<.1*(1/want)) out.push('It looks like you divided I ÷ V. Resistance is V ÷ I.');
       const near=(a,b)=>Math.abs(a-b)<=.1*Math.abs(b);
       if(near(v,want*1000)||near(v,want/1000)) out.push(m.q==='R'?'Off by 1000: change the current from mA to A first (mA ÷ 1000), then divide.':'Off by 1000: change the current from mA to A first (mA ÷ 1000), then multiply.');
