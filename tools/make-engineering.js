@@ -40,6 +40,8 @@ function common(s, file) {
   s = s.replace(/src="access\//g, 'src="../access/');
   if (/src="final-exam\/core\.js/.test(s)) s = s.replace(/src="final-exam\/core\.js/g, 'src="core.js');
   s = s.replace(/(src|href)="final-exam\//g, '$1="../final-exam/');
+  // The live progress page is shared (one page, Engineering view with ?course=eng).
+  s = s.replace(/href="final-live\.html"/g, 'href="../final-live.html?course=eng"');
   // Classroom CAD final/practice links open in Engineering mode.
   s = s.replace(/(classroom-cad\.pages\.dev\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
   // Saved progress / attempts / practice history get their own keys.

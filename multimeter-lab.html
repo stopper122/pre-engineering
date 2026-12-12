@@ -211,6 +211,7 @@ details summary{cursor:pointer;font-weight:700}
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="final-exam/bank.js?v=14"></script>
 <script src="final-exam/core.js?v=17"></script>
+<script src="final-exam/live.js?v=1"></script>
 <script>
 (()=>{
 // ---------- constants ----------
@@ -810,6 +811,22 @@ function xpack(o){ const s=unescape(encodeURIComponent(JSON.stringify(o))); let 
 function xunpack(b){ const s=atob(b); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return JSON.parse(decodeURIComponent(escape(t))); }
 function xsave(){ try{ localStorage.setItem(XKEY,xpack(X)); }catch(e){} }
 function xload(){ try{ const v=localStorage.getItem(XKEY); return v?xunpack(v):null; }catch(e){ return null; } }
+// Live progress for Mr. Brown's teacher page (final-exam/live.js). Final only, never practice.
+function xlive(){
+  if(!window.FXLive||!X||X.practice||!X.start) return;
+  const M=measItems(), done=X.stage==='done';
+  FXLive.report({exam:'circuit',name:X.name,period:X.period,start:X.start,attempt:X.attempt,leaves:X.leaves,status:done?'done':'working',
+    step:done?'Finished':(X.cur?(isMeas(X.cur)?'Measure task '+(nMeas()+1)+' (level '+X.cur.lv+')':'Fault '+(nFault()+1)+' of '+XROUNDS):'Between tasks'),
+    done:X.items.length,total:0,right:X.items.filter(i=>i.ok).length,est:X.items.length?FX.circuitScore(X.items):null,score:done?X.score:null,code:X.code||'',
+    detail:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', ')});
+}
+function xliveWatch(el){
+  if(!window.FXLive||!el||!X) return; const st=X.start;
+  const tick=()=>{ if(!document.body.contains(el)||!X||X.start!==st) return; const ok=FXLive.isSent('circuit',st); el.hidden=false;
+    el.textContent=ok?'✓ Your result reached Mr. Brown. Still keep the code below as a backup.':'Sending your result to Mr. Brown… If this does not change to ✓, turn in the code below.';
+    if(!ok){ FXLive.flush(); setTimeout(tick,3000); } };
+  tick();
+}
 function xov(html){ $('xbox').innerHTML=html; $('xov').hidden=!html; }
 function examIntro(){
   if(!X||X.stage!=='round'){ $('diagIntro').textContent=''; return; }
@@ -852,7 +869,7 @@ function examStart(){
   if(XLOCK&&v('xcode')!==FX.startCode(FX.today())) return err.textContent='That start code is not right. Ask Mr. Brown.';
   let attempt=1; try{ attempt=(+localStorage.getItem(XATT)||0)+1; localStorage.setItem(XATT,attempt); }catch(e){}
   X={stage:'round',name:last+', '+first,period:+period,start:Date.now(),leaves:0,attempt,seed:FX.hash32(first+last+Date.now()+Math.random()),items:[],cur:null};
-  examPick(); xsave(); xov(''); examSetupBoard();
+  examPick(); xsave(); xlive(); xov(''); examSetupBoard();
 }
 function examStartScreen(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Pre-Engineering · Final</span>
@@ -867,7 +884,7 @@ function examStartScreen(){
 }
 function examNext(msg){
   if(measDone()&&nFault()>=XROUNDS){ examFinish(); return; }
-  examPick(); xsave();
+  examPick(); xsave(); xlive();
   const meas=isMeas(X.cur);
   xov(`<h2>${msg}</h2><p>Next: ${meas?`measuring task ${nMeas()+1}`:nFault()===0?`Part 2, Troubleshoot. Fault 1 of ${XROUNDS}`:`fault ${nFault()+1} of ${XROUNDS}`}. The board will be reset${meas?'':' with a new hidden problem'}.</p><div><button class="btn primary" id="xnext" type="button">Next</button></div>`);
   $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
@@ -903,7 +920,7 @@ function examFinish(){
   X.stage='done'; X.end=Date.now(); X.score=FX.circuitScore(X.items);
   X.code=FX.encodePractical({kind:1,name:X.name,period:X.period,start:X.start,end:X.end,leaves:X.leaves,attempt:X.attempt,score:X.score,items:X.items});
   FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
-  xsave(); examDone();
+  xsave(); xlive(); examDone();
 }
 function examDone(){
   $('examTag').hidden=false; $('examTag').textContent='Final practical · finished · '+X.name;
@@ -911,10 +928,11 @@ function examDone(){
   <h2>Nice work, ${xesc(X.name.split(', ')[1]||X.name)}.</h2>
   <p>Copy this whole code and turn it in where Mr. Brown tells you. A changed code won't work.</p>
   <p class="note" id="xsheet" hidden style="font-weight:600;color:var(--ink)"></p>
+  <p class="note" id="xlivest" hidden style="font-weight:600;color:var(--ink)"></p>
   <div class="xcode" id="xcodeOut">${X.code}</div>
   <div class="row"><button class="btn primary" id="xcopy" type="button">Copy code</button><span class="note" id="xcopied"></span></div>
   <details><summary class="note">${XLOCK?'Teacher: reset this computer':'Start a new attempt (testing mode)'}</summary><div class="rows" style="margin-top:8px">${XLOCK?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
-  FX.watchResult(X.code,$('xsheet'));
+  FX.watchResult(X.code,$('xsheet')); xliveWatch($('xlivest'));
   $('xcopy').onclick=()=>copyText(X.code,$('xcopied'));
   $('xreset').onclick=async()=>{ let h=''; try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fx-teacher|'+$('xpin').value.trim())); h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
     if(XLOCK&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
@@ -926,7 +944,7 @@ function examInit(){
   history.pushState({x:1},'',location.href);
   addEventListener('popstate',()=>{ history.pushState({x:1},'',location.href); if(X&&X.stage==='round'){ flash('Going back is turned off during the final.',true); update(); } });
   addEventListener('beforeunload',e=>{ if(X&&X.stage==='round'){ e.preventDefault(); e.returnValue=''; } });
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&X&&X.stage==='round'){ X.leaves++; xsave(); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&X&&X.stage==='round'){ X.leaves++; xsave(); xlive(); } });
   X=xload();
   if(!X) examStartScreen();
   else if(X.stage==='done') examDone();

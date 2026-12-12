@@ -91,6 +91,11 @@ tr.flag td{background:var(--warn-soft)}
   </section>
 
   <section class="panel">
+    <h2>Live progress</h2>
+    <p class="small">Watch every student's progress on each part while they test, see who finished, and get their result codes: <a href="../final-live.html?course=eng" style="color:var(--accent)"><b>Final Exam Live Progress</b></a>. The code on each student's screen is the backup if a part doesn't show as finished there.</p>
+  </section>
+
+  <section class="panel">
     <h2>Exam links for students</h2>
     <p class="small"><b>Written (FX code):</b> <a href="final-exam.html" style="color:var(--accent)">final-exam.html</a><br>
     <b>Circuit practical (CK code):</b> <a href="multimeter-lab.html?exam=1" style="color:var(--accent)">multimeter-lab.html?exam=1</a> (practice: <a href="multimeter-lab.html?practice=1" style="color:var(--accent)">?practice=1</a>)<br>
@@ -100,7 +105,7 @@ tr.flag td{background:var(--warn-soft)}
 
   <section class="panel">
     <h2>2. Paste result codes</h2>
-    <p class="muted small">Results also arrive in your results Google Sheet by themselves (script: <a href="../final-exam/sheet-script.gs" style="color:var(--accent)">sheet-script.gs</a>). To combine them here, copy the whole <b>Result code</b> column from the Sheet and paste it below. Paste codes from anywhere else too: Classroom comments, an email. Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
+    <p class="muted small">Finished codes come in live on the <a href="../final-live.html?course=eng" style="color:var(--accent)"><b>Live Progress page</b></a>: press <b>Send finished codes to the Results page</b> there and they are added below. Paste codes from anywhere else too (a student's screen, Classroom comments, an email). Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
     <textarea id="paste" placeholder="FX04001-…"></textarea>
     <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
   </section>
