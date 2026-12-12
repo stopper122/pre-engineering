@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Final Exam Live Progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--good:#166534;--goodbg:#dcfce7;--warn:#92400e;--warnbg:#fef3c7;--bad:#991b1b;--badbg:#fee2e2;--blue:#2563eb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Lexend,Segoe UI,Arial,sans-serif}
+  header{background:#111827;color:#fff;padding:18px 20px}
+  header .wrap{max-width:1300px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  h1{font-family:'Bricolage Grotesque',Lexend,sans-serif;margin:0;font-size:26px}
+  header p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+  header a{color:#93c5fd}
+  main{max-width:1300px;margin:0 auto;padding:18px 20px 40px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#374151;color:#fff}
+  .pill.ok{background:#166534}.pill.warn{background:#92400e}.pill.err{background:#991b1b}
+  .panel{background:var(--card);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.05);padding:16px 18px;margin-bottom:16px}
+  .panel h2{font-size:17px;margin:0 0 8px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .bar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  select,input[type=date],input[type=email],input[type=password],textarea{font:inherit;padding:7px 10px;border:1px solid #d1d5db;border-radius:10px;background:#fff}
+  textarea{width:100%}
+  button{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;background:#e5e7eb;color:#111827}
+  button.primary{background:var(--blue);color:#fff}
+  button.small{padding:5px 10px;font-size:13px}
+  button.chip{padding:5px 12px;font-size:13px;border-radius:999px;background:#eef2ff;color:#3730a3}
+  button.chip.on{background:#3730a3;color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .note{font-size:13px;color:var(--muted)}
+  .err{color:var(--bad);font-size:14px}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:760px){.sum{grid-template-columns:1fr}}
+  .sumc{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .sumc b{display:block;font-size:14px;margin-bottom:4px}
+  .sumc .n{font-size:13px;color:var(--muted)}
+  .sumc .n span{font-weight:700;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.main{cursor:pointer}
+  tr.main:hover td{background:#f9fafb}
+  .cell{border-radius:10px;padding:6px 8px;font-size:13px;line-height:1.35;min-width:170px}
+  .cell .big{font-weight:700;font-size:14px}
+  .cell.none{color:#9ca3af}
+  .cell.work{background:var(--warnbg);color:var(--warn)}
+  .cell.stale{background:#ffedd5;color:#9a3412}
+  .cell.done{background:var(--goodbg);color:var(--good)}
+  .cell.bad{background:var(--badbg);color:var(--bad)}
+  .code{font:600 12px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;color:#111827;background:#fff;border:1px dashed #9ca3af;border-radius:8px;padding:4px 6px;margin-top:4px;user-select:all}
+  .mini{font-size:12px;opacity:.9}
+  .flag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#e5e7eb;color:#374151;margin:0 4px 4px 0}
+  .flag.bad{background:var(--badbg);color:var(--bad)}
+  tr.detail td{background:#f9fafb}
+  .det{display:grid;gap:8px;font-size:13px}
+  .hidden{display:none!important}
+  pre.rules{white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace;background:#f3f4f6;border-radius:10px;padding:10px;max-height:260px;overflow:auto}
+  .chk{display:grid;gap:6px;margin-top:8px}
+  .chk div{font-size:13px;padding:6px 8px;border-radius:8px;background:#f3f4f6}
+  .chk .ok{background:var(--goodbg);color:var(--good)}.chk .no{background:var(--badbg);color:var(--bad)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Final Exam Live Progress</h1><p>Every student's progress on each part of the final, live. Teacher page: your LabTrack instructor login is needed to see it. · <a href="final-exam-results.html" id="resultsLink">Results page</a> · <a href="access-control.html">Access control</a></p></div>
+  <span id="status" class="pill">Starting…</span>
+</div></header>
+<main>
+  <section class="panel hidden" id="signin">
+    <h2>Sign in</h2>
+    <p class="note">Use your LabTrack <b>instructor email and password</b> (the same ones as the LabTrack teacher screen and the access-control page). Students can't see this page's data: only a LabTrack teacher login can read it.</p>
+    <div class="bar"><input type="email" id="email" placeholder="Instructor email" autocomplete="username" style="min-width:240px"><input type="password" id="pw" placeholder="Password" autocomplete="current-password"><button class="primary" id="signinBtn">Sign in</button></div>
+    <p class="err" id="signinErr"></p>
+  </section>
+
+  <section class="panel hidden" id="setup">
+    <h2>One-time setup: let the finals save progress</h2>
+    <p>Firebase is blocking these progress records because the database rules don't include them yet. Do this once (about 2 minutes):</p>
+    <ol class="note" style="color:var(--ink)">
+      <li>Open <a href="https://console.firebase.google.com/project/pre-englabtrack/firestore/rules" target="_blank" rel="noopener">Firebase console → Firestore → Rules</a> for the LabTrack project (pre-englabtrack).</li>
+      <li>Select all of the rules there and replace them with the rules below (they are your current LabTrack rules plus one new block for exam progress).</li>
+      <li>Press <b>Publish</b>, then reload this page.</li>
+    </ol>
+    <div class="bar" style="margin:8px 0"><button class="small" id="copyRules">Copy the rules</button><span class="note" id="copiedRules"></span></div>
+    <pre class="rules" id="rules"></pre>
+  </section>
+
+  <section class="panel" id="controls">
+    <div class="bar">
+      <label>Class <select id="course"><option value="pe">Pre-Engineering</option><option value="eng">Engineering</option></select></label>
+      <label>Day <input type="date" id="day"></label>
+      <span id="periods" class="bar"></span>
+      <span style="flex:1"></span>
+      <button class="small" id="signout" hidden>Sign out</button>
+    </div>
+  </section>
+
+  <section class="panel" id="sumPanel">
+    <div class="sum" id="sum"></div>
+  </section>
+
+  <section class="panel">
+    <div class="bar" style="justify-content:space-between;margin-bottom:6px">
+      <h2 style="margin:0" id="count">Students</h2>
+      <div class="bar"><button class="small" id="copyCodes">Copy all finished codes</button><button class="small primary" id="toResults">Send finished codes to the Results page</button></div>
+    </div>
+    <p class="note" style="margin:0 0 8px">Click a student for details. Yellow = working now, orange = no update for 5+ minutes (check on them), green = finished (with the result code they were shown). A student appears once they start a part.</p>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Student</th><th>Per.</th><th>Written (gears + electricity)</th><th>Circuit practical</th><th>SolidWorks practical</th><th>Flags</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="note">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Check a student's code (backup)</h2>
+    <p class="note">If a part doesn't show as finished, or a score looks wrong, paste the code the student has on their screen. It shows whose code it is, the score, whether the code is real (not changed), and whether it matches what came in live.</p>
+    <textarea id="paste" rows="3" placeholder="Paste one or more FX-, CK- or CD- codes"></textarea>
+    <div class="bar" style="margin-top:8px"><button class="primary small" id="check">Check codes</button></div>
+    <div class="chk" id="checkOut"></div>
+  </section>
+</main>
+
+<script src="final-exam/bank.js?v=14"></script>
+<script src="final-exam/core.js?v=17"></script>
+<script>
+(function(){
+'use strict';
+const FBK = 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU', PROJECT = 'pre-englabtrack';
+const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+const PARENT = DOCS + '/artifacts/brown-preengineering/public/data';
+const LS_AUTH = 'fxLiveTeacher.auth';
+const POLL_MS = 5000, STALE_MIN = 5;
+const EXAMS = [['written', 'Written'], ['circuit', 'Circuit practical'], ['cad', 'SolidWorks practical']];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const keyOf = (name, period) => String(name || '').toLowerCase().replace(/[^a-z,]/g, '') + '|' + period;
+const ago = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? s + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+const tm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+const RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function teacher() {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.enabled == true;
+    }
+    match /teachers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /artifacts/brown-preengineering/public/data/inventory/{id} {
+      allow read: if signedIn();
+      allow write: if teacher();
+    }
+    match /artifacts/brown-preengineering/public/data/meta/{id} {
+      allow read, write: if teacher();
+    }
+    match /artifacts/brown-preengineering/public/data/requests/{id} {
+      allow get: if teacher() || (signedIn() && (!exists(/databases/$(database)/documents/artifacts/brown-preengineering/public/data/requests/$(id)) || resource.data.ownerUid == request.auth.uid));
+      allow list: if teacher() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if teacher() || (signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid','studentName','studentPeriod','projectName','expectedReturn','items','status','createdAt','requestTimestamp','notes'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.notes == ''
+        && request.resource.data.studentName is string && request.resource.data.studentName.size() > 0 && request.resource.data.studentName.size() <= 150
+        && request.resource.data.studentPeriod is string && request.resource.data.studentPeriod.size() <= 100
+        && request.resource.data.projectName is string && request.resource.data.projectName.size() > 0 && request.resource.data.projectName.size() <= 500
+        && request.resource.data.expectedReturn is string && request.resource.data.expectedReturn.size() <= 100
+        && request.resource.data.createdAt is string
+        && request.resource.data.requestTimestamp is string
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100);
+      allow update, delete: if teacher();
+    }
+    // Final exam live progress (final-live.html). Each student's browser writes only its own records;
+    // only a LabTrack teacher can read them.
+    match /artifacts/brown-preengineering/public/data/examprogress/{id} {
+      function okProgress() {
+        let d = request.resource.data;
+        return d.uid == request.auth.uid
+          && d.keys().hasOnly(['uid','course','exam','name','period','start','day','attempt','status','step','done','total','right','est','score','code','leaves','detail','page','updatedAt','seq'])
+          && d.name is string && d.name.size() <= 60
+          && d.code is string && d.code.size() <= 600
+          && d.detail is string && d.detail.size() <= 300
+          && d.step is string && d.step.size() <= 120;
+      }
+      allow get, list, delete: if teacher();
+      allow create: if signedIn() && id.matches(request.auth.uid + '_[a-z]+_[0-9]+') && okProgress();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && okProgress();
+    }
+  }
+}`;
+$('rules').textContent = RULES;
+$('copyRules').onclick = async () => { try { await navigator.clipboard.writeText(RULES); $('copiedRules').textContent = 'Copied.'; } catch (e) { $('copiedRules').textContent = 'Select the text below and copy it.'; } };
+
+/* ---------- settings ---------- */
+const qs = new URLSearchParams(location.search);
+$('course').value = qs.get('course') === 'eng' ? 'eng' : (lsGet('fxLive.view', {}).course || 'pe');
+$('day').value = qs.get('day') || FX.today();
+let periodFilter = 'all';
+function status(t, c) { const s = $('status'); s.textContent = t; s.className = 'pill ' + (c || ''); }
+function resultsPage() { return $('course').value === 'eng' ? 'engineering/final-exam-results.html' : 'final-exam-results.html'; }
+function syncLinks() { $('resultsLink').href = resultsPage(); lsSet('fxLive.view', { course: $('course').value }); }
+syncLinks();
+
+/* ---------- teacher sign-in (Firebase REST, same LabTrack instructor account) ---------- */
+async function post(url, body, form) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? body : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function keep(j) { const a = { idToken: j.idToken || j.id_token, refreshToken: j.refreshToken || j.refresh_token, uid: j.localId || j.user_id, email: j.email || (lsGet(LS_AUTH, {}).email) || '', exp: Date.now() + (Number(j.expiresIn || j.expires_in) || 3600) * 1000 }; lsSet(LS_AUTH, a); return a; }
+async function token() {
+  const a = lsGet(LS_AUTH, null);
+  if (!a || !a.refreshToken) return null;
+  if (a.idToken && a.exp > Date.now() + 60000) return a.idToken;
+  try { return keep(await post('https://securetoken.googleapis.com/v1/token?key=' + FBK, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refreshToken), true)).idToken; }
+  catch (e) { if (e.status === 400) lsSet(LS_AUTH, null); throw e; }
+}
+$('signinBtn').onclick = async () => {
+  $('signinErr').textContent = '';
+  try {
+    keep(await post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FBK, { email: $('email').value.trim(), password: $('pw').value, returnSecureToken: true }));
+    $('pw').value = ''; start();
+  } catch (e) { $('signinErr').textContent = /PASSWORD|EMAIL|CREDENTIAL|USER/i.test(e.message) ? 'That email or password is not right.' : 'Could not sign in: ' + e.message; }
+};
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('signinBtn').click(); });
+$('signout').onclick = () => { lsSet(LS_AUTH, null); recs = []; draw(); start(); };
+
+/* ---------- read records ---------- */
+function plain(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  return null;
+}
+async function fetchRecords(t, day) {
+  const r = await fetch(PARENT + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examprogress' }], where: { fieldFilter: { field: { fieldPath: 'day' }, op: 'EQUAL', value: { stringValue: day } } }, limit: 2000 } }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j[0] && j[0].error && j[0].error.message) || (j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return (j || []).filter(x => x.document).map(x => { const o = { id: x.document.name.split('/').pop() }; const f = x.document.fields || {}; Object.keys(f).forEach(k => o[k] = plain(f[k])); return o; });
+}
+
+let recs = [], timer = null, lastOk = 0, busy = false;
+async function start() {
+  clearTimeout(timer);
+  let t = null;
+  try { t = await token(); } catch (e) { status("Can't reach Firebase, retrying…", 'err'); timer = setTimeout(start, POLL_MS * 2); return; }
+  if (!t) { $('signin').classList.remove('hidden'); $('signout').hidden = true; status('Sign in to see progress', 'warn'); $('rows').innerHTML = '<tr><td colspan="6" class="note">Sign in above to see your students.</td></tr>'; return; }
+  $('signin').classList.add('hidden'); $('signout').hidden = false;
+  poll();
+}
+async function poll() {
+  clearTimeout(timer);
+  if (busy) return; busy = true;
+  try {
+    const t = await token();
+    if (!t) { busy = false; return start(); }
+    recs = window.__fxMock ? window.__fxMock() : await fetchRecords(t, $('day').value || FX.today());
+    lastOk = Date.now(); $('setup').classList.add('hidden');
+    draw();
+  } catch (e) {
+    if (e.status === 403 || /permission/i.test(e.message)) {
+      $('setup').classList.remove('hidden');
+      status(lsGet(LS_AUTH, {}).email ? 'Blocked: finish the one-time setup below (or this login is not a LabTrack teacher)' : 'Blocked by Firebase rules', 'err');
+    } else if (e.status === 401) { lsSet(LS_AUTH, null); busy = false; return start(); }
+    else status('Connection problem, retrying… (' + e.message + ')', 'err');
+  }
+  busy = false;
+  timer = setTimeout(poll, POLL_MS);
+}
+setInterval(() => { if (lastOk) status('Live · signed in as ' + (lsGet(LS_AUTH, {}).email || 'teacher') + ' · updated ' + ago(lastOk), Date.now() - lastOk < POLL_MS * 4 ? 'ok' : 'warn'); }, 1000);
+$('day').onchange = () => { recs = []; draw(); poll(); };
+$('course').onchange = () => { syncLinks(); draw(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(); });
+
+/* ---------- build student rows ---------- */
+const codeCache = {};
+function verify(code, exam) {
+  if (!code) return null;
+  if (codeCache[code]) return codeCache[code];
+  let d = null;
+  try { d = exam === 'written' ? FX.decodeResult(code) : FX.decodePractical(code); } catch (e) { d = { ok: false }; }
+  return (codeCache[code] = d);
+}
+let students = [];
+function build() {
+  const course = $('course').value;
+  const by = {};
+  for (const r of recs) {
+    if ((r.course || 'pe') !== course || !EXAMS.some(([k]) => k === r.exam)) continue;
+    const k = keyOf(r.name, r.period);
+    const st = by[k] || (by[k] = { name: r.name, period: r.period, ex: {} });
+    (st.ex[r.exam] = st.ex[r.exam] || []).push(r);
+  }
+  students = Object.values(by).map(st => {
+    st.cur = {}; st.flags = [];
+    for (const [k, label] of EXAMS) {
+      const list = st.ex[k]; if (!list) continue;
+      // one entry per attempt (same start time); keep the newest state of each
+      const byStart = {}; list.forEach(r => { const o = byStart[r.start]; if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) byStart[r.start] = r; });
+      const att = Object.values(byStart).sort((a, b) => a.start - b.start);
+      st.ex[k] = att;
+      // show the newest finished attempt, else the newest one
+      const done = att.filter(r => r.status === 'done');
+      const c = st.cur[k] = done.length ? done[done.length - 1] : att[att.length - 1];
+      if (att.length > 1) st.flags.push({ t: label + ': ' + att.length + ' attempts', bad: true });
+      if (c.leaves) st.flags.push({ t: label + ': left page ' + c.leaves + '×' });
+      if (c.status === 'done') {
+        const d = verify(c.code, k);
+        c.check = !d || !d.ok ? 'bad' : !d.valid ? 'bad' : keyOf(d.name, d.period) !== keyOf(c.name, c.period) ? 'bad' : 'ok';
+        if (c.check === 'bad') st.flags.push({ t: label + ': code does not check out', bad: true });
+      }
+    }
+    return st;
+  }).sort((a, b) => (a.period || 0) - (b.period || 0) || String(a.name).localeCompare(String(b.name)));
+}
+function cell(r, k) {
+  if (!r) return '<div class="cell none">Not started</div>';
+  if (r.status === 'done') {
+    const sc = r.score != null ? r.score.toFixed(1) : '?';
+    return `<div class="cell ${r.check === 'bad' ? 'bad' : 'done'}"><div class="big">✓ Finished · ${sc} / 4</div><div class="mini">${tm(r.updatedAt)}${r.check === 'ok' ? ' · code checks out' : ' · code problem: check the student\'s screen'}</div><div class="code" title="Result code (click to select)">${esc(r.code)}</div></div>`;
+  }
+  const stale = Date.now() - (r.updatedAt || 0) > STALE_MIN * 60000;
+  const prog = r.total ? `${r.done} of ${r.total} answered` : `${r.done} done`;
+  return `<div class="cell ${stale ? 'stale' : 'work'}"><div class="big">${stale ? '⚠ ' : '⏳ '}${esc(r.step || 'Working')}</div><div class="mini">${prog}${r.est != null ? ' · level so far ' + r.est.toFixed(1) : ''}</div><div class="mini">${stale ? 'No update for ' + ago(r.updatedAt).replace(' ago', '') : 'Updated ' + ago(r.updatedAt)} · started ${tm(r.start)}</div></div>`;
+}
+function detail(st) {
+  return '<div class="det">' + EXAMS.map(([k, label]) => {
+    const att = st.ex[k]; if (!att) return `<div><b>${label}:</b> <span class="note">not started</span></div>`;
+    return `<div><b>${label}</b>${att.map((r, i) => `<div style="margin:4px 0 0 10px">${att.length > 1 ? `Attempt ${r.attempt || i + 1}: ` : ''}started ${tm(r.start)}, ${r.status === 'done' ? 'finished ' + tm(r.updatedAt) + ' (' + Math.round((r.updatedAt - r.start) / 60000) + ' min), score ' + (r.score != null ? r.score.toFixed(1) : '?') : 'working, last update ' + ago(r.updatedAt)}${r.leaves ? ', left the page ' + r.leaves + '×' : ''}<br><span class="note">${esc(r.detail || '')}</span>${r.code ? `<div class="code">${esc(r.code)}</div>` : ''}</div>`).join('')}</div>`;
+  }).join('') + '</div>';
+}
+const open = new Set();
+function draw() {
+  build();
+  // period chips
+  const pers = [...new Set(students.map(s => s.period))].sort((a, b) => a - b);
+  if (periodFilter !== 'all' && !pers.includes(periodFilter)) periodFilter = 'all';
+  $('periods').innerHTML = [['all', 'All periods']].concat(pers.map(p => [p, 'P' + p])).map(([v, t]) => `<button class="chip ${periodFilter === v ? 'on' : ''}" data-p="${v}">${t}</button>`).join('');
+  $('periods').querySelectorAll('button').forEach(b => b.onclick = () => { periodFilter = b.dataset.p === 'all' ? 'all' : +b.dataset.p; draw(); });
+  const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
+  // summary
+  $('sum').innerHTML = EXAMS.map(([k, label]) => {
+    const rs = list.map(s => s.cur[k]).filter(Boolean);
+    const done = rs.filter(r => r.status === 'done').length, stale = rs.filter(r => r.status !== 'done' && Date.now() - (r.updatedAt || 0) > STALE_MIN * 60000).length, work = rs.length - done - stale;
+    return `<div class="sumc"><b>${label}</b><div class="n"><span>${done}</span> finished · <span>${work}</span> working${stale ? ` · <span style="color:#9a3412">${stale}</span> no recent update` : ''} · <span>${list.length - rs.length}</span> not started</div></div>`;
+  }).join('');
+  $('count').textContent = list.length ? list.length + ' student' + (list.length > 1 ? 's' : '') + (periodFilter === 'all' ? '' : ' in period ' + periodFilter) : 'Students';
+  if (!list.length) { $('rows').innerHTML = `<tr><td colspan="6" class="note">${lastOk || window.__fxMock ? 'No one has started a part of the ' + ($('course').value === 'eng' ? 'Engineering' : 'Pre-Engineering') + ' final on this day yet.' : 'Loading…'}</td></tr>`; return; }
+  $('rows').innerHTML = list.map((st, i) => {
+    const k = keyOf(st.name, st.period);
+    const flags = st.flags.length ? st.flags.map(f => `<span class="flag ${f.bad ? 'bad' : ''}">${esc(f.t)}</span>`).join('') : '';
+    return `<tr class="main" data-k="${esc(k)}"><td><b>${esc(st.name)}</b></td><td>${st.period}</td>${EXAMS.map(([x]) => `<td>${cell(st.cur[x], x)}</td>`).join('')}<td>${flags}</td></tr>
+      <tr class="detail ${open.has(k) ? '' : 'hidden'}"><td colspan="6">${detail(st)}</td></tr>`;
+  }).join('');
+  $('rows').querySelectorAll('tr.main').forEach(tr => tr.onclick = e => {
+    if (e.target.closest('.code')) return; // let the teacher select a code without collapsing
+    const k = tr.dataset.k; open.has(k) ? open.delete(k) : open.add(k); tr.nextElementSibling.classList.toggle('hidden');
+  });
+}
+setInterval(() => { if (students.length && !document.querySelector('.code:hover')) draw(); }, 30000); // keep "minutes ago" and stale marks current between polls
+
+/* ---------- finished codes -> results page ---------- */
+function finishedCodes() {
+  const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
+  return list.flatMap(s => EXAMS.map(([k]) => s.cur[k]).filter(r => r && r.status === 'done' && r.code).map(r => r.code));
+}
+$('copyCodes').onclick = async () => {
+  const c = finishedCodes(); if (!c.length) return alert('No finished codes yet.');
+  try { await navigator.clipboard.writeText(c.join('\n')); $('copyCodes').textContent = 'Copied ' + c.length + ' codes'; setTimeout(() => $('copyCodes').textContent = 'Copy all finished codes', 2500); }
+  catch (e) { prompt('Copy these codes:', c.join(' ')); }
+};
+$('toResults').onclick = () => {
+  const c = finishedCodes(); if (!c.length) return alert('No finished codes yet.');
+  const key = $('course').value === 'eng' ? 'eng-fx-paste' : 'fx-paste';
+  let have = ''; try { have = localStorage.getItem(key) || ''; } catch (e) {}
+  const add = c.filter(x => have.toUpperCase().indexOf(x.toUpperCase()) < 0);
+  try { localStorage.setItem(key, (have ? have.replace(/\s*$/, '\n') : '') + add.join('\n')); } catch (e) {}
+  window.open(resultsPage(), '_blank');
+};
+
+/* ---------- check pasted codes ---------- */
+$('check').onclick = () => {
+  const found = ($('paste').value.toUpperCase().match(/(?:FX|CK|CD)[0-9A-Z]{5}(?:-[0-9A-Z]{1,5})+/g) || []);
+  if (!found.length) { $('checkOut').innerHTML = '<div class="no">No codes found. A code starts with FX, CK or CD.</div>'; return; }
+  $('checkOut').innerHTML = [...new Set(found)].map(c => {
+    const exam = c.startsWith('FX') ? 'written' : c.startsWith('CK') ? 'circuit' : 'cad';
+    const label = EXAMS.find(e => e[0] === exam)[1];
+    const d = verify(c, exam);
+    if (!d || !d.ok) return `<div class="no">${esc(c.slice(0, 24))}… · can't read this code (incomplete or mistyped).</div>`;
+    const sc = exam === 'written' ? (() => { const p = d.parts.filter(p => p.resp.length); return p.length ? p.reduce((a, b) => a + b.score, 0) / p.length : 0; })() : d.score;
+    const st = students.find(s => keyOf(s.name, s.period) === keyOf(d.name, d.period));
+    const r = st && st.cur[exam];
+    const match = !r ? 'No live record for this student and part: use this code for their score.'
+      : r.status === 'done' && r.code && r.code.toUpperCase() === c ? 'Matches the live record ✓'
+      : r.status === 'done' ? 'Live record has a different code (another attempt?). Open the student\'s row to compare.'
+      : 'Live record still shows them working: this code is newer, so use it.';
+    return `<div class="${d.valid ? 'ok' : 'no'}"><b>${esc(d.name)}</b> · Period ${d.period} · ${label} · score <b>${sc.toFixed(1)}</b> / 4 · ${d.valid ? 'real code (not changed)' : 'CHANGED or damaged code'} · started ${d.start.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, ${d.minutes} min<br>${esc(match)}</div>`;
+  }).join('');
+};
+
+start();
+})();
+</script>
+</body>
+</html>
