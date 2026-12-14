@@ -88,7 +88,7 @@ ul.rules{margin:0;padding-left:1.2em;display:grid;gap:4px}
 
 
 <script src="final-exam/bank.js?v=14"></script>
-<script src="final-exam/core.js?v=18"></script>
+<script src="final-exam/core.js?v=19"></script>
 <script src="final-exam/calc.js?v=1"></script>
 <script src="final-exam/live.js?v=1"></script>
 <script>
@@ -278,11 +278,16 @@ function renderQ(){
 function finish(){
   S.end = Date.now(); S.stage='done'; S.cur=null;
   S.code = FX.encodeResult(S);
+  queueSheet();
+  save(); live(); render(); scrollTo(0,0);
+}
+// one Sheet row for this finished attempt (also re-queued when the finish screen is reopened, so results
+// finished before the Sheet was connected still get sent; a row already sent is skipped)
+function queueSheet(){
   const sc = PART_IDX.map(i => FX.score(S.parts[i].resp));
   FX.queueResult({ exam: 'Written', name: S.name, period: S.period, score: Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10)/10,
     details: PART_IDX.map(i => FX.PARTS[i]).map((P,i)=>P.name+' '+sc[i].toFixed(1)).join(', '), attempt: S.attempt,
     minutes: Math.round((S.end - S.start)/60000), start: S.start, code: S.code });
-  save(); live(); render(); scrollTo(0,0);
 }
 
 function renderDone(){
@@ -310,6 +315,7 @@ function renderDone(){
         <div><button class="secondary" id="reset">Reset</button></div><p class="err" id="perr"></p>
       </div></details>
   </section>`;
+  queueSheet();
   FX.watchResult(S.code, document.getElementById('sheetStatus'));
   liveWatch(document.getElementById('liveStatus'), 'written', S.start);
   document.getElementById('copy').onclick = async () => {
