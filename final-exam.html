@@ -188,6 +188,9 @@ function renderStart(){
       <label>Last name<input id="last" autocomplete="family-name" maxlength="20"></label>
     </div>
     <div class="row">
+      <label>Student ID<input id="sid" inputmode="numeric" maxlength="10" autocomplete="off"></label><span></span>
+    </div>
+    <div class="row">
       <label>Class period<select id="period"><option value="">Choose…</option>${PERIODS.map(p=>`<option value="${p}">Period ${p}${p==='2'?' (Engineering)':''}</option>`).join('')}</select></label>
       ${REQUIRE_START_CODE ? '<label>Start code (from the board)<input id="scode" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '<span></span>'}
     </div>
@@ -198,16 +201,20 @@ function renderStart(){
   document.getElementById('go').onclick = startExam;
 }
 
+// student ID rides at the end of the name ("Last, First #12345"), kept within the 40 characters the code stores
+function withId(n, id){ const t=' #'+id; return n.slice(0, 40-t.length)+t; }
 function startExam(){
   const v = id => (document.getElementById(id)?.value || '').trim();
   const first=v('first'), last=v('last'), period=v('period'), err=document.getElementById('err');
   if (!first || !last) return err.textContent='Type your first and last name.';
+  const sid=v('sid').replace(/\s+/g,'');
+  if (!/^[0-9A-Za-z]{3,10}$/.test(sid)) return err.textContent='Type your student ID (numbers only, no spaces).';
   if (!period) return err.textContent='Choose your class period.';
   if (REQUIRE_START_CODE && v('scode') !== FX.startCode(FX.today())) return err.textContent='That start code is not right. Check the board or ask Mr. Brown.';
   if (!document.getElementById('honor').checked) return err.textContent='Check the box to agree to do your own work.';
   let attempt = 1; try{ attempt = (+localStorage.getItem(ATTEMPTS)||0)+1; localStorage.setItem(ATTEMPTS, attempt); }catch(e){}
   const now = Date.now();
-  S = { stage:'intro', name: last+', '+first, period:+period, start: now, leaves:0, attempt,
+  S = { stage:'intro', name: withId(last+', '+first, sid), period:+period, start: now, leaves:0, attempt,
         seed: FX.hash32(first+last+now+Math.random()), part:PART_IDX[0],
         parts: FX.PARTS.map(p => ({ key:p.key, resp:[] })), cur:null };
   save(); live(); render(); scrollTo(0,0);
@@ -299,7 +306,7 @@ function renderDone(){
   const scores = PART_IDX.map(i => FX.score(S.parts[i].resp));
   const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
   app.innerHTML = `
-  <header style="display:grid;gap:8px"><span class="eyebrow">Final Exam · Finished</span><h1>Nice work, ${esc(S.name.split(', ')[1]||S.name)}.</h1>
+  <header style="display:grid;gap:8px"><span class="eyebrow">Final Exam · Finished</span><h1>Nice work, ${esc((S.name.split(', ')[1]||S.name).replace(/ #\S+$/,''))}.</h1>
   <p class="muted">${esc(S.name)} · Period ${S.period} · ${new Date(S.end).toLocaleString()}</p></header>
   ${SHOW_SCORES_TO_STUDENT ? `<section class="panel"><h2>Your levels (0 to 4)</h2>
     <div class="parts">${PART_IDX.map(i => FX.PARTS[i]).map((P,i)=>`<div class="part"><span class="muted small">${P.name}</span><b>${scores[i].toFixed(1)}</b></div>`).join('')}</div>

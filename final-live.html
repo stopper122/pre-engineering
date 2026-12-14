@@ -415,11 +415,12 @@ function csvCell(v) { let s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)
 function stamp(ms) { if (!ms) return ''; const d = new Date(ms); return FX.today(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 $('csvBtn').onclick = () => {
   const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
-  const rows = [['Name', 'Period', 'Part', 'Attempt', 'Status', 'Score (0-4)', 'Gears', 'Electricity', 'Started', 'Finished / last update', 'Minutes', 'Left page', 'Code check', 'Result code', 'Details']];
+  const rows = [['Name', 'Student ID', 'Period', 'Part', 'Attempt', 'Status', 'Score (0-4)', 'Gears', 'Electricity', 'Started', 'Finished / last update', 'Minutes', 'Left page', 'Code check', 'Result code', 'Details']];
   for (const st of list) for (const [k, label] of EXAMS) (st.ex[k] || []).forEach((r, i) => {
     const done = r.status === 'done';
     const chk = done ? (r === st.cur[k] ? (r.check === 'ok' ? 'checks out' : 'PROBLEM') : (verify(r.code, k) || {}).valid ? 'checks out' : 'PROBLEM') : '';
-    rows.push([st.name, st.period, label, r.attempt || i + 1, done ? 'Finished' : (r.step || 'Working'), r.score != null ? Number(r.score).toFixed(1) : '', ...(() => { const ps = k === 'written' ? Object.fromEntries(partScores(r)) : {}; return [ps.Gears || '', ps['Basic Electricity'] || '']; })(), stamp(r.start), stamp(r.updatedAt), r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', r.leaves || '', chk, r.code || '', r.detail || '']);
+    const idm = String(st.name).match(/^(.*?) #(\S+)$/);
+    rows.push([idm ? idm[1] : st.name, idm ? idm[2] : '', st.period, label, r.attempt || i + 1, done ? 'Finished' : (r.step || 'Working'), r.score != null ? Number(r.score).toFixed(1) : '', ...(() => { const ps = k === 'written' ? Object.fromEntries(partScores(r)) : {}; return [ps.Gears || '', ps['Basic Electricity'] || '']; })(), stamp(r.start), stamp(r.updatedAt), r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', r.leaves || '', chk, r.code || '', r.detail || '']);
   });
   if (rows.length < 2) return alert('Nothing to save yet for this class and day.');
   const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
