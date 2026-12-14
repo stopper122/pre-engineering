@@ -94,6 +94,7 @@
     <div class="bar">
       <label>Class <select id="course"><option value="pe">Pre-Engineering</option><option value="eng">Engineering</option></select></label>
       <label>Day <input type="date" id="day"></label>
+      <label>Sort <select id="sort"><option value="name">Last name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
       <span id="periods" class="bar"></span>
       <span style="flex:1"></span>
       <button class="small" id="signout" hidden>Sign out</button>
@@ -284,6 +285,7 @@ async function poll() {
 setInterval(() => { if (lastOk) status('Live · signed in as ' + (lsGet(LS_AUTH, {}).email || 'teacher') + ' · updated ' + ago(lastOk), Date.now() - lastOk < POLL_MS * 4 ? 'ok' : 'warn'); }, 1000);
 $('day').onchange = () => { recs = []; draw(); poll(); };
 $('course').onchange = () => { syncLinks(); draw(); };
+$('sort').value = lsGet('fxLive.sort', 'name'); $('sort').onchange = () => { lsSet('fxLive.sort', $('sort').value); draw(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(); });
 
 /* ---------- build student rows ---------- */
@@ -351,6 +353,10 @@ function detail(st) {
     return `<div><b>${label}</b>${att.map((r, i) => `<div style="margin:4px 0 0 10px">${att.length > 1 ? `Attempt ${r.attempt || i + 1}: ` : ''}started ${tm(r.start)}, ${r.status === 'done' ? 'finished ' + tm(r.updatedAt) + ' (' + Math.round((r.updatedAt - r.start) / 60000) + ' min), score ' + (r.score != null ? r.score.toFixed(1) : '?') : 'working, last update ' + ago(r.updatedAt)}${r.leaves ? ', left the page ' + r.leaves + '×' : ''}<br><span class="note">${esc(r.detail || '')}</span>${r.code ? `<div class="code">${esc(r.code)}</div>` : ''}</div>`).join('')}</div>`;
   }).join('') + '</div>';
 }
+// "Last, First" sorts as typed; "First Last" sorts by its last word
+function lastFirst(n) { n = String(n || '').trim().toLowerCase(); if (n.includes(',')) return n; const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] + ', ' + w.slice(0, -1).join(' ') : n; }
+// finished parts count most, then answers so far
+function progressOf(st) { return EXAMS.reduce((t, [k]) => { const r = st.cur[k]; return t + (!r ? 0 : r.status === 'done' ? 1000 : 1 + (Number(r.done) || 0)); }, 0); }
 const open = new Set();
 function draw() {
   build();
@@ -360,6 +366,10 @@ function draw() {
   $('periods').innerHTML = [['all', 'All periods']].concat(pers.map(p => [p, 'P' + p])).map(([v, t]) => `<button class="chip ${periodFilter === v ? 'on' : ''}" data-p="${v}">${t}</button>`).join('');
   $('periods').querySelectorAll('button').forEach(b => b.onclick = () => { periodFilter = b.dataset.p === 'all' ? 'all' : +b.dataset.p; draw(); });
   const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
+  const how = $('sort').value, byName = (a, b) => lastFirst(a.name).localeCompare(lastFirst(b.name));
+  list.sort(how === 'least' ? (a, b) => progressOf(a) - progressOf(b) || byName(a, b)
+    : how === 'most' ? (a, b) => progressOf(b) - progressOf(a) || byName(a, b)
+    : how === 'period' ? (a, b) => (a.period || 0) - (b.period || 0) || byName(a, b) : byName);
   // summary
   $('sum').innerHTML = EXAMS.map(([k, label]) => {
     const rs = list.map(s => s.cur[k]).filter(Boolean);
