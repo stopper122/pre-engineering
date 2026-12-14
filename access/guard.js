@@ -145,7 +145,10 @@
   function getState() {
     return Promise.race([fetchState(), timeout(6000)]).catch(function (e) {
       if (window.console) console.warn('[access] using last known setting:', e && e.message);
-      return lsGet(LS_STATE) || { off: {} };
+      // Can't reach the settings (e.g. Firebase quota): never keep a final exam blocked on an old "off".
+      var last = lsGet(LS_STATE) || { off: {} }, off = {};
+      Object.keys(last.off || {}).forEach(function (k) { if (!/final/.test(k)) off[k] = true; });
+      return { off: off, message: last.message || '', at: last.at };
     });
   }
 
