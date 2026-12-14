@@ -121,6 +121,25 @@ tr.flag td{background:var(--warn-soft)}
   </section>
 
   <section class="panel">
+    <h2>4. Email score reports</h2>
+    <p class="muted small">Each student gets one email: their final score, each part's score with feedback, every written question (their answer, the right answer and why), their circuit tasks and their SolidWorks drawings. This page saves the emails to your results Google Sheet. Nothing goes out until you open the Sheet and choose <b>Score reports → Send all unsent reports</b>.</p>
+    <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <label style="display:grid;gap:4px;font-weight:700">Email pattern <span class="muted small" style="font-weight:400">Use {id}, {first}, {last}. Example: {id}@students.example.org</span><input id="rp-pattern" placeholder="{id}@..."></label>
+      <label style="display:grid;gap:4px;font-weight:700">Subject<input id="rp-subject"></label>
+    </div>
+    <details><summary class="small" style="cursor:pointer"><b>Or paste a roster</b> (any lines with a name or student ID and an email, such as a Google Classroom or Aeries export)</summary>
+      <textarea id="rp-roster" placeholder="Lee, Ann  123456  123456@school.org" style="margin-top:8px;min-height:100px"></textarea></details>
+    <label style="display:grid;gap:4px;font-weight:700">Message at the top of every email <span class="muted small" style="font-weight:400">Optional</span><textarea id="rp-message" style="min-height:60px;font-family:var(--body)" placeholder="Great job this semester! Here is how you did on the final."></textarea></label>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Student</th><th>Email</th><th>Note (optional)</th><th></th><th></th></tr></thead>
+      <tbody id="rp-rows"></tbody>
+    </table></div>
+    <div class="btns"><button id="rp-send">Save reports to the Sheet</button><span class="muted small" id="rp-count"></span><span class="bad small" id="rp-missing"></span></div>
+    <p class="small" id="rp-status"></p>
+    <div id="rp-preview"></div>
+  </section>
+
+  <section class="panel">
     <h2>What the 0-4 levels mean</h2>
     <div class="levels">
       <div><b>4</b><br>Gets the hardest questions right: multi-step calculations, troubleshooting, and design choices.</div>
@@ -137,6 +156,7 @@ tr.flag td{background:var(--warn-soft)}
 
 <script src="../final-exam/bank.js?v=14"></script>
 <script src="core.js?v=19"></script>
+<script src="../final-exam/reports.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -252,6 +272,7 @@ function detailHTML(r){
   return out.join('');
 }
 function draw(){
+  if (window.FXReports) setTimeout(FXReports.refresh);
   const n = results.filter(r=>!r.bad).length;
   $('count').textContent = n ? n + ' student' + (n>1?'s':'') : 'No codes found';
   if (!results.length) { $('rows').innerHTML = '<tr><td colspan="20" class="muted">No codes yet.</td></tr>'; return; }
@@ -278,6 +299,7 @@ function csv(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'final-exam-scores-' + FX.today() + '.csv'; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 }
+if (window.FXReports) FXReports.init({ get results(){ return results; }, COLS, WEIGHTS, CK_LABELS, CK_MEAS, keyOf });
 $('read').onclick = readCodes;
 $('csv').onclick = csv;
 $('clear').onclick = () => { $('paste').value=''; results=[]; draw(); try{localStorage.removeItem('eng-fx-paste')}catch(e){} };
