@@ -135,7 +135,7 @@ const FBK = 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU', PROJECT = 'pre-englabtrac
 const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 const PARENT = DOCS + '/artifacts/brown-preengineering/public/data';
 const LS_AUTH = 'fxLiveTeacher.auth';
-const POLL_MS = 5000, STALE_MIN = 5;
+const POLL_MS = 60000, STALE_MIN = 5; // 1 min: every poll reads every record of the day, and Firebase free quota is 50k reads/day
 const EXAMS = [['written', 'Written'], ['circuit', 'Circuit practical'], ['cad', 'SolidWorks practical']];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
