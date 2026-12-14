@@ -865,11 +865,13 @@ function examPick(){
 function examStart(){
   const v=id=>($(id)?.value||'').trim(), err=$('xerr');
   const first=v('xfirst'), last=v('xlast'), period=v('xper');
+  const sid=v('xsid').replace(/\s+/g,''), tag=' #'+sid;
   if(!first||!last) return err.textContent='Type your first and last name.';
+  if(!/^[0-9A-Za-z]{3,10}$/.test(sid)) return err.textContent='Type your student ID (numbers only, no spaces).';
   if(!period) return err.textContent='Choose your class period.';
   if(XLOCK&&v('xcode')!==FX.startCode(FX.today())) return err.textContent='That start code is not right. Ask Mr. Brown.';
   let attempt=1; try{ attempt=(+localStorage.getItem(XATT)||0)+1; localStorage.setItem(XATT,attempt); }catch(e){}
-  X={stage:'round',name:last+', '+first,period:+period,start:Date.now(),leaves:0,attempt,seed:FX.hash32(first+last+Date.now()+Math.random()),items:[],cur:null};
+  X={stage:'round',name:(last+', '+first).slice(0,40-tag.length)+tag,period:+period,start:Date.now(),leaves:0,attempt,seed:FX.hash32(first+last+Date.now()+Math.random()),items:[],cur:null};
   examPick(); xsave(); xlive(); xov(''); examSetupBoard();
 }
 function examStartScreen(){
@@ -879,6 +881,7 @@ function examStartScreen(){
   ${XROUNDS?'':'<!--'}<p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>${XROUNDS?'':'-->'}
   <p class="note">You get one try per task${XROUNDS?' and one answer per fault':''}, with no hints. Stay on this page: leaving it is counted.</p>
   <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
+  <div class="two"><label>Student ID<input id="xsid" inputmode="numeric" maxlength="10" autocomplete="off"></label><span></span></div>
   <div class="two"><label>Class period<select id="xper"><option value="">Choose…</option>${[2,3,4].map(p=>`<option value="${p}">Period ${p}${p===2?' (Engineering)':''}</option>`).join('')}</select></label>${XLOCK?'<label>Start code<input id="xcode" inputmode="numeric" maxlength="4" autocomplete="off"></label>':'<span></span>'}</div>
   <p class="xerr" id="xerr"></p><div><button class="btn primary" id="xgo" type="button">Start the practical</button></div>`);
   $('xgo').onclick=examStart;
@@ -925,7 +928,7 @@ function examFinish(){
 function examDone(){
   $('examTag').hidden=false; $('examTag').textContent='Final practical · finished · '+X.name;
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Circuit Practical · Finished</span>
-  <h2>Nice work, ${xesc(X.name.split(', ')[1]||X.name)}.</h2>
+  <h2>Nice work, ${xesc((X.name.split(', ')[1]||X.name).replace(/ #\S+$/,''))}.</h2>
   <p>Copy this whole code and turn it in where Mr. Brown tells you. A changed code won't work.</p>
   <p class="note" id="xsheet" hidden style="font-weight:600;color:var(--ink)"></p>
   <p class="note" id="xlivest" hidden style="font-weight:600;color:var(--ink)"></p>
