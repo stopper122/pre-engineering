@@ -104,7 +104,7 @@ const WRITTEN = ['g', 'e'];        // Written = Gears, then Basic Electricity. S
 const PART_IDX = WRITTEN.map(k => FX.PARTS.findIndex(p => p.key === k)); // positions in FX.PARTS (keeps question seeds and codes stable)
 const NUM_PARTS = WRITTEN.length;
 const posOf = i => Math.max(0, PART_IDX.indexOf(i));
-const PERIODS = ['1','2','3','4','5','6','7','8'];
+const PERIODS = ['2','3','4']; // Pre-Eng is periods 3 and 4; Period 2 (Engineering) also takes this final
 const TEACHER_PIN_HASH = '631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 /* ========================================= */
 
@@ -189,7 +189,7 @@ function renderStart(){
       <label>Last name<input id="last" autocomplete="family-name" maxlength="20"></label>
     </div>
     <div class="row">
-      <label>Class period<select id="period"><option value="">Choose…</option>${PERIODS.map(p=>`<option value="${p}">Period ${p}</option>`).join('')}</select></label>
+      <label>Class period<select id="period"><option value="">Choose…</option>${PERIODS.map(p=>`<option value="${p}">Period ${p}${p==='2'?' (Engineering)':''}</option>`).join('')}</select></label>
       ${REQUIRE_START_CODE ? '<label>Start code (from the board)<input id="scode" inputmode="numeric" maxlength="4" autocomplete="off"></label>' : '<span></span>'}
     </div>
     <label class="check"><input type="checkbox" id="honor"> I will do my own work. I may use my own class notes, but no websites, AI, or help from anyone.</label>
