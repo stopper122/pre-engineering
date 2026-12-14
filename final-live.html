@@ -107,7 +107,7 @@
   <section class="panel">
     <div class="bar" style="justify-content:space-between;margin-bottom:6px">
       <h2 style="margin:0" id="count">Students</h2>
-      <div class="bar"><button class="small" id="copyCodes">Copy all finished codes</button><button class="small primary" id="toResults">Send finished codes to the Results page</button></div>
+      <div class="bar"><button class="small" id="csvBtn" title="Saves every attempt shown for this class and day as a spreadsheet file (opens in Excel or Google Sheets)">Download spreadsheet</button><button class="small" id="copyCodes">Copy all finished codes</button><button class="small primary" id="toResults">Send finished codes to the Results page</button></div>
     </div>
     <p class="note" style="margin:0 0 8px">Click a student for details. Yellow = working now, orange = no update for 5+ minutes (check on them), green = finished (with the result code they were shown). A student appears once they start a part.</p>
     <div style="overflow-x:auto"><table>
@@ -390,6 +390,24 @@ $('toResults').onclick = () => {
   const add = c.filter(x => have.toUpperCase().indexOf(x.toUpperCase()) < 0);
   try { localStorage.setItem(key, (have ? have.replace(/\s*$/, '\n') : '') + add.join('\n')); } catch (e) {}
   window.open(resultsPage(), '_blank');
+};
+
+/* ---------- spreadsheet backup (CSV: opens in Excel / Google Sheets) ---------- */
+function csvCell(v) { let s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function stamp(ms) { if (!ms) return ''; const d = new Date(ms); return FX.today(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+$('csvBtn').onclick = () => {
+  const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
+  const rows = [['Name', 'Period', 'Part', 'Attempt', 'Status', 'Score (0-4)', 'Started', 'Finished / last update', 'Minutes', 'Left page', 'Code check', 'Result code', 'Details']];
+  for (const st of list) for (const [k, label] of EXAMS) (st.ex[k] || []).forEach((r, i) => {
+    const done = r.status === 'done';
+    const chk = done ? (r === st.cur[k] ? (r.check === 'ok' ? 'checks out' : 'PROBLEM') : (verify(r.code, k) || {}).valid ? 'checks out' : 'PROBLEM') : '';
+    rows.push([st.name, st.period, label, r.attempt || i + 1, done ? 'Finished' : (r.step || 'Working'), r.score != null ? Number(r.score).toFixed(1) : '', stamp(r.start), stamp(r.updatedAt), r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', r.leaves || '', chk, r.code || '', r.detail || '']);
+  });
+  if (rows.length < 2) return alert('Nothing to save yet for this class and day.');
+  const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `Final_${$('course').value === 'eng' ? 'Engineering' : 'PreEng'}_${$('day').value || FX.today()}${periodFilter === 'all' ? '' : '_P' + periodFilter}_${stamp(Date.now()).slice(11).replace(':', '')}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 };
 
 /* ---------- check pasted codes ---------- */
