@@ -107,7 +107,7 @@
   <section class="panel">
     <div class="bar" style="justify-content:space-between;margin-bottom:6px">
       <h2 style="margin:0" id="count">Students</h2>
-      <div class="bar"><button class="small" id="csvBtn" title="Saves every attempt shown for this class and day as a spreadsheet file (opens in Excel or Google Sheets)">Download spreadsheet</button><button class="small" id="copyCodes">Copy all finished codes</button><button class="small primary" id="toResults">Send finished codes to the Results page</button></div>
+      <div class="bar"><button class="small" id="sheetBtn" title="Sends every finished result shown here to your Google Sheet. Results already in the Sheet are skipped there.">Send finished to Sheet</button><button class="small" id="csvBtn" title="Saves every attempt shown for this class and day as a spreadsheet file (opens in Excel or Google Sheets)">Download spreadsheet</button><button class="small" id="copyCodes">Copy all finished codes</button><button class="small primary" id="toResults">Send finished codes to the Results page</button></div>
     </div>
     <p class="note" style="margin:0 0 8px">Click a student for details. Yellow = working now, orange = no update for 5+ minutes (check on them), green = finished (with the result code they were shown). A student appears once they start a part.</p>
     <div style="overflow-x:auto"><table>
@@ -327,15 +327,23 @@ function build() {
     return st;
   }).sort((a, b) => (a.period || 0) - (b.period || 0) || String(a.name).localeCompare(String(b.name)));
 }
+// written final: each part's own score (from the code if it checks out, else from the progress text)
+function partScores(r) {
+  const d = r.code ? verify(r.code, 'written') : null;
+  if (d && d.ok && d.parts) return d.parts.filter(p => p.resp.length).map(p => [p.name, p.score.toFixed(1)]);
+  return [...String(r.detail || '').matchAll(/([A-Za-z][A-Za-z ]*?) (\d\.\d) \(/g)].map(m => [m[1].trim(), m[2]]);
+}
 function cell(r, k) {
   if (!r) return '<div class="cell none">Not started</div>';
   if (r.status === 'done') {
     const sc = r.score != null ? r.score.toFixed(1) : '?';
+    const ps = k === 'written' ? partScores(r) : [];
+    if (ps.length) return `<div class="cell ${r.check === 'bad' ? 'bad' : 'done'}"><div class="big">✓ ${ps.map(([n, v]) => esc(n) + ' ' + v).join(' · ')}</div><div class="mini">Finished · average ${sc} / 4 · ${tm(r.updatedAt)}${r.check === 'ok' ? ' · code checks out' : ' · code problem: check the student\'s screen'}</div><div class="code" title="Result code (click to select)">${esc(r.code)}</div></div>`;
     return `<div class="cell ${r.check === 'bad' ? 'bad' : 'done'}"><div class="big">✓ Finished · ${sc} / 4</div><div class="mini">${tm(r.updatedAt)}${r.check === 'ok' ? ' · code checks out' : ' · code problem: check the student\'s screen'}</div><div class="code" title="Result code (click to select)">${esc(r.code)}</div></div>`;
   }
   const stale = Date.now() - (r.updatedAt || 0) > STALE_MIN * 60000;
   const prog = r.total ? `${r.done} of ${r.total} answered` : `${r.done} done`;
-  return `<div class="cell ${stale ? 'stale' : 'work'}"><div class="big">${stale ? '⚠ ' : '⏳ '}${esc(r.step || 'Working')}</div><div class="mini">${prog}${r.est != null ? ' · level so far ' + r.est.toFixed(1) : ''}</div><div class="mini">${stale ? 'No update for ' + ago(r.updatedAt).replace(' ago', '') : 'Updated ' + ago(r.updatedAt)} · started ${tm(r.start)}</div></div>`;
+  return `<div class="cell ${stale ? 'stale' : 'work'}"><div class="big">${stale ? '⚠ ' : '⏳ '}${esc(r.step || 'Working')}</div><div class="mini">${prog}${r.est != null ? ' · level so far ' + r.est.toFixed(1) : ''}</div>${k === 'written' && partScores(r).length ? `<div class="mini">${partScores(r).map(([n, v]) => esc(n) + ' ' + v).join(' · ')}</div>` : ''}<div class="mini">${stale ? 'No update for ' + ago(r.updatedAt).replace(' ago', '') : 'Updated ' + ago(r.updatedAt)} · started ${tm(r.start)}</div></div>`;
 }
 function detail(st) {
   return '<div class="det">' + EXAMS.map(([k, label]) => {
@@ -397,17 +405,36 @@ function csvCell(v) { let s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)
 function stamp(ms) { if (!ms) return ''; const d = new Date(ms); return FX.today(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 $('csvBtn').onclick = () => {
   const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
-  const rows = [['Name', 'Period', 'Part', 'Attempt', 'Status', 'Score (0-4)', 'Started', 'Finished / last update', 'Minutes', 'Left page', 'Code check', 'Result code', 'Details']];
+  const rows = [['Name', 'Period', 'Part', 'Attempt', 'Status', 'Score (0-4)', 'Gears', 'Electricity', 'Started', 'Finished / last update', 'Minutes', 'Left page', 'Code check', 'Result code', 'Details']];
   for (const st of list) for (const [k, label] of EXAMS) (st.ex[k] || []).forEach((r, i) => {
     const done = r.status === 'done';
     const chk = done ? (r === st.cur[k] ? (r.check === 'ok' ? 'checks out' : 'PROBLEM') : (verify(r.code, k) || {}).valid ? 'checks out' : 'PROBLEM') : '';
-    rows.push([st.name, st.period, label, r.attempt || i + 1, done ? 'Finished' : (r.step || 'Working'), r.score != null ? Number(r.score).toFixed(1) : '', stamp(r.start), stamp(r.updatedAt), r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', r.leaves || '', chk, r.code || '', r.detail || '']);
+    rows.push([st.name, st.period, label, r.attempt || i + 1, done ? 'Finished' : (r.step || 'Working'), r.score != null ? Number(r.score).toFixed(1) : '', ...(() => { const ps = k === 'written' ? Object.fromEntries(partScores(r)) : {}; return [ps.Gears || '', ps['Basic Electricity'] || '']; })(), stamp(r.start), stamp(r.updatedAt), r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', r.leaves || '', chk, r.code || '', r.detail || '']);
   });
   if (rows.length < 2) return alert('Nothing to save yet for this class and day.');
   const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `Final_${$('course').value === 'eng' ? 'Engineering' : 'PreEng'}_${$('day').value || FX.today()}${periodFilter === 'all' ? '' : '_P' + periodFilter}_${stamp(Date.now()).slice(11).replace(':', '')}.csv`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+
+/* ---------- teacher: send finished results to the Google Sheet (the Sheet skips codes it already has) ---------- */
+$('sheetBtn').onclick = async () => {
+  if (!FX.SHEET_URL) return alert('The Google Sheet is not connected.');
+  const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
+  const NAMES = { written: 'Written', circuit: 'Circuit', cad: 'SolidWorks' };
+  const rows = list.flatMap(st => EXAMS.flatMap(([k]) => (st.ex[k] || []).filter(r => r.status === 'done' && r.code).map(r => ({
+    exam: NAMES[k], name: st.name, period: st.period, score: r.score, details: r.detail || '', attempt: r.attempt || 1,
+    minutes: r.start && r.updatedAt ? Math.round((r.updatedAt - r.start) / 60000) : '', start: r.start ? new Date(r.start).toISOString() : '',
+    code: r.code, page: 'final-live (sent by teacher)' }))));
+  if (!rows.length) return alert('No finished results to send yet.');
+  const b = $('sheetBtn'); b.disabled = true; let ok = 0, bad = 0;
+  for (const row of rows) {
+    b.textContent = `Sending ${ok + bad + 1} of ${rows.length}…`;
+    try { const r = await fetch(FX.SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(row) }); const j = await r.json(); j.ok ? ok++ : bad++; } catch (e) { bad++; }
+  }
+  b.disabled = false; b.textContent = bad ? `Sent ${ok}, ${bad} failed: try again` : `✓ ${ok} in the Sheet`;
+  setTimeout(() => { b.textContent = 'Send finished to Sheet'; }, 6000);
 };
 
 /* ---------- check pasted codes ---------- */
