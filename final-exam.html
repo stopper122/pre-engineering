@@ -216,8 +216,13 @@ function startExam(){
 function renderIntro(){
   const P = FX.PARTS[S.part];
   const blurb = { g:'Gear ratios, speed and torque, gear trains, and your EV gearing.', s:'Sketches, relations, features, and assembly mates.', e:'Voltage, current, resistance, circuits, batteries, and using the multimeter.' }[P.key];
+  // parts already finished: show the student their level for each one before the next part starts (display only)
+  const prev = SHOW_SCORES_TO_STUDENT ? PART_IDX.slice(0, posOf(S.part)).filter(i => S.parts[i].resp.length) : [];
   app.innerHTML = `
   <header style="display:grid;gap:8px"><span class="eyebrow">Part ${posOf(S.part)+1} of ${NUM_PARTS} · ${esc(S.name)}</span><h1>${P.name}</h1></header>
+  ${prev.length ? `<section class="panel"><h2>Finished so far</h2>
+    <div class="parts">${prev.map(i => `<div class="part"><span class="muted small">${FX.PARTS[i].name}</span><b>${FX.score(S.parts[i].resp).toFixed(1)}</b></div>`).join('')}</div>
+    <p class="muted small">Your level out of 4. You'll see all your scores at the end.</p></section>` : ''}
   <section class="panel">
     <p>${blurb}</p>
     <p class="muted">${QUESTIONS_PER_PART} questions. The first one is medium difficulty.</p>
