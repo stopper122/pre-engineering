@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Engineering's Google Sheet (Apps Script web app address ending in /exec). Empty = don't send.
-const ENG_SHEET_URL = '';
+const ENG_SHEET_URL = 'https://script.google.com/a/macros/wcusd.org/s/AKfycbxbNoOhrHJifq4YUeGpEhsvZTwuZ4ttSFzZ2tdRvVM9Dr_L0xdKG7edElphpKfm8zv1AA/exec';
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'engineering');

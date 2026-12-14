@@ -232,7 +232,7 @@
   /* ---------- send results to Mr. Brown's Google Sheet (Apps Script web app) ----------
      Each finished exam posts one row. Unsent rows wait in this browser and are retried, so a dropped
      connection loses nothing. The code is still shown as a backup. Same as sheet.js in Classroom CAD. */
-  const SHEET_URL = ""; // paste the Apps Script web app address (ends in /exec); empty = don't send
+  const SHEET_URL = "https://script.google.com/a/macros/wcusd.org/s/AKfycbxbNoOhrHJifq4YUeGpEhsvZTwuZ4ttSFzZ2tdRvVM9Dr_L0xdKG7edElphpKfm8zv1AA/exec"; // paste the Apps Script web app address (ends in /exec); empty = don't send
   const SQ = 'eng-fx-sheet-queue', SS = 'eng-fx-sheet-sent';
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
