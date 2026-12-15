@@ -736,6 +736,7 @@ const EXAM=new URLSearchParams(location.search).has('exam')&&!!window.FX;
 const XROUNDS=0, // troubleshooting boards. 0 = measuring only (Jason 2026-12-03: faults not covered enough yet; maybe 5 next semester)
  XKEY='eng-circuit-final-v1', XATT='eng-circuit-final-attempts';
 const XLOCK=false; // testing mode while false: no start code, no PIN to reset. Set true to lock it down.
+const XRESET_PIN=true; // Jason 2026-12-15: reset needs the teacher PIN even in testing mode
 const XPIN='631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 const XPOOL={
  1:[c=>{c.bulb.L1='blown'},c=>{c.bulb.L2='blown'},c=>{c.bulb.L3='blown'},c=>{c.bulb.L4='blown'},c=>{c.sw.S2='open'},c=>{c.sw.S3='open'}],
@@ -934,12 +935,12 @@ function examDone(){
   <p class="note" id="xlivest" hidden style="font-weight:600;color:var(--ink)"></p>
   <div class="xcode" id="xcodeOut">${X.code}</div>
   <div class="row"><button class="btn primary" id="xcopy" type="button">Copy code</button><span class="note" id="xcopied"></span></div>
-  <details><summary class="note">${XLOCK?'Teacher: reset this computer':'Start a new attempt (testing mode)'}</summary><div class="rows" style="margin-top:8px">${XLOCK?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
+  <details><summary class="note">Teacher: reset this computer</summary><div class="rows" style="margin-top:8px">${XRESET_PIN?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
   FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
   FX.watchResult(X.code,$('xsheet')); xliveWatch($('xlivest'));
   $('xcopy').onclick=()=>copyText(X.code,$('xcopied'));
   $('xreset').onclick=async()=>{ let h=''; try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fx-teacher|'+$('xpin').value.trim())); h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
-    if(XLOCK&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
+    if(XRESET_PIN&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
 }
 function examInit(){
   $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('practiceBox').hidden=true; $('scenarioTag').hidden=true;
