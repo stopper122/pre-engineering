@@ -11,7 +11,7 @@
   const LS = 'fx-report-settings';
   const load = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
   const save = s => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} };
-  let S = Object.assign({ pattern: '', roster: '', subject: 'Your Pre-Engineering final exam score report', message: '', emails: {}, notes: {}, sent: {} }, load());
+  let S = Object.assign({ pattern: '{id}@wcusd.org', roster: '', subject: 'Your Pre-Engineering final exam score report', message: '', emails: {}, notes: {}, sent: {} }, load());
   let R = null; // hook from the results page: { results, COLS, WEIGHTS, CK_LABELS, CK_MEAS, keyOf }
 
   /* ---------- names and emails ---------- */
@@ -103,7 +103,7 @@
     let body = `<div style="margin:6px 0">${Q.q}</div>`;
     body += `<div style="margin-top:6px">Your answer: <b style="color:${x.ok ? C.ok : C.bad}">${pick != null ? pick : '(no answer)'}</b></div>`;
     if (!x.ok) body += `<div>Correct answer: <b style="color:${C.ok}">${Q.choices[Q.correct]}</b></div>`;
-    if (Q.why) body += `<div style="margin-top:6px;padding:6px 10px;border-left:4px solid ${C.accent};background:${C.soft}"><b>Why:</b> ${Q.why}</div>`;
+    if (Q.why) body += `<div style="margin-top:6px;padding:6px 10px;border-left:4px solid ${C.accent};background:${C.soft}"><b>Explanation:</b> ${Q.why}</div>`;
     return box(head + body, x.ok ? '#ffffff' : '#fffaf8');
   }
 
