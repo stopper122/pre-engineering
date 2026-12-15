@@ -135,7 +135,7 @@ const FBK = 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU', PROJECT = 'pre-englabtrac
 const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 const PARENT = DOCS + '/artifacts/brown-preengineering/public/data';
 const LS_AUTH = 'fxLiveTeacher.auth';
-const POLL_MS = 60000, STALE_MIN = 5; // 1 min: every poll reads every record of the day, and Firebase free quota is 50k reads/day
+const POLL_MS = 60000, STALE_MIN = 5; // each poll reads only records changed since the last one (Firebase free quota is 50k reads/day)
 const EXAMS = [['written', 'Written'], ['circuit', 'Circuit practical'], ['cad', 'SolidWorks practical']];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -246,15 +246,26 @@ function plain(v) {
   if ('booleanValue' in v) return v.booleanValue;
   return null;
 }
-async function fetchRecords(t, day) {
+async function fetchDay(t, day) {
   const r = await fetch(PARENT + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examprogress' }], where: { fieldFilter: { field: { fieldPath: 'day' }, op: 'EQUAL', value: { stringValue: day } } }, limit: 2000 } }) });
+  return parseRun(r);
+}
+async function parseRun(r) {
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j[0] && j[0].error && j[0].error.message) || (j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return (j || []).filter(x => x.document).map(x => { const o = { id: x.document.name.split('/').pop() }; const f = x.document.fields || {}; Object.keys(f).forEach(k => o[k] = plain(f[k])); return o; });
+}
+// Reads only records changed since the last poll (each record read counts against the Firebase free quota).
+async function fetchRecords(t, day, since) {
+  const r = await fetch(PARENT + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examprogress' }], where: { fieldFilter: { field: { fieldPath: 'updatedAt' }, op: 'GREATER_THAN', value: { integerValue: String(since) } } }, limit: 2000 } }) });
   const j = await r.json().catch(() => null);
   if (!r.ok) { const e = new Error((j && j[0] && j[0].error && j[0].error.message) || (j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
   return (j || []).filter(x => x.document).map(x => { const o = { id: x.document.name.split('/').pop() }; const f = x.document.fields || {}; Object.keys(f).forEach(k => o[k] = plain(f[k])); return o; });
 }
 
-let recs = [], timer = null, lastOk = 0, busy = false;
+let recs = [], timer = null, lastOk = 0, busy = false, cache = {}, cacheDay = '', newest = 0, fullAt = 0;
 async function start() {
   clearTimeout(timer);
   let t = null;
@@ -269,7 +280,17 @@ async function poll() {
   try {
     const t = await token();
     if (!t) { busy = false; return start(); }
-    recs = window.__fxMock ? window.__fxMock() : await fetchRecords(t, $('day').value || FX.today());
+    if (window.__fxMock) recs = window.__fxMock();
+    else {
+      const day = $('day').value || FX.today();
+      // full reload of the day every 30 min (catches a student computer whose clock is off); otherwise only recent changes
+      if (cacheDay !== day || Date.now() - fullAt > 30 * 60000) { cacheDay = day; cache = {}; newest = new Date(day + 'T00:00:00').getTime() - 1; fullAt = Date.now(); }
+      let got;
+      try { got = await fetchRecords(t, day, Object.keys(cache).length ? newest - 5 * 60000 : newest); }
+      catch (e) { if (e.status === 401 || e.status === 403) throw e; got = await fetchDay(t, day); } // fallback: whole day
+      got.forEach(x => { cache[x.id] = x; if ((x.updatedAt || 0) > newest) newest = x.updatedAt; });
+      recs = Object.values(cache).filter(x => x.day === day);
+    }
     lastOk = Date.now(); $('setup').classList.add('hidden');
     draw();
   } catch (e) {
