@@ -94,7 +94,7 @@
     <div class="bar">
       <label>Class <select id="course"><option value="pe">Pre-Engineering</option><option value="eng">Engineering</option></select></label>
       <label>Day <input type="date" id="day"></label>
-      <label>Sort <select id="sort"><option value="name">Last name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
+      <label>Sort <select id="sort"><option value="name">Last name</option><option value="first">First name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
       <span id="periods" class="bar"></span>
       <span style="flex:1"></span>
       <button class="small" id="signout" hidden>Sign out</button>
@@ -375,7 +375,9 @@ function detail(st) {
   }).join('') + '</div>';
 }
 // "Last, First" sorts as typed; "First Last" sorts by its last word
-function lastFirst(n) { n = String(n || '').trim().toLowerCase(); if (n.includes(',')) return n; const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] + ', ' + w.slice(0, -1).join(' ') : n; }
+function lastFirst(n) { n = String(n || '').replace(/ #\S+$/, '').trim().toLowerCase(); if (n.includes(',')) return n; const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] + ', ' + w.slice(0, -1).join(' ') : n; }
+// "Last, First #ID" -> "first last" for sorting by first name
+function firstLast(n) { const lf = lastFirst(String(n || '').replace(/ #\S+$/, '')), i = lf.indexOf(','); return i < 0 ? lf : lf.slice(i + 1).trim() + ' ' + lf.slice(0, i); }
 // finished parts count most, then answers so far
 function progressOf(st) { return EXAMS.reduce((t, [k]) => { const r = st.cur[k]; return t + (!r ? 0 : r.status === 'done' ? 1000 : 1 + (Number(r.done) || 0)); }, 0); }
 const open = new Set();
@@ -388,8 +390,10 @@ function draw() {
   $('periods').querySelectorAll('button').forEach(b => b.onclick = () => { periodFilter = b.dataset.p === 'all' ? 'all' : +b.dataset.p; draw(); });
   const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
   const how = $('sort').value, byName = (a, b) => lastFirst(a.name).localeCompare(lastFirst(b.name));
+  const byFirst = (a, b) => firstLast(a.name).localeCompare(firstLast(b.name));
   list.sort(how === 'least' ? (a, b) => progressOf(a) - progressOf(b) || byName(a, b)
     : how === 'most' ? (a, b) => progressOf(b) - progressOf(a) || byName(a, b)
+    : how === 'first' ? byFirst
     : how === 'period' ? (a, b) => (a.period || 0) - (b.period || 0) || byName(a, b) : byName);
   // summary
   $('sum').innerHTML = EXAMS.map(([k, label]) => {
