@@ -94,7 +94,7 @@
     <div class="bar">
       <label>Class <select id="course"><option value="pe">Pre-Engineering</option><option value="eng">Engineering</option></select></label>
       <label>Day <input type="date" id="day"></label>
-      <label>Sort <select id="sort"><option value="name">Last name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
+      <label>Sort <select id="sort"><option value="name">Last name</option><option value="first">First name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
       <span id="periods" class="bar"></span>
       <span style="flex:1"></span>
       <button class="small" id="signout" hidden>Sign out</button>
@@ -135,7 +135,7 @@ const FBK = 'AIzaSyAjF4FbLRVAIFQUTKFx7z6oj8cNVj-PxEU', PROJECT = 'pre-englabtrac
 const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 const PARENT = DOCS + '/artifacts/brown-preengineering/public/data';
 const LS_AUTH = 'fxLiveTeacher.auth';
-const POLL_MS = 5000, STALE_MIN = 5;
+const POLL_MS = 60000, STALE_MIN = 5; // each poll reads only records changed since the last one (Firebase free quota is 50k reads/day)
 const EXAMS = [['written', 'Written'], ['circuit', 'Circuit practical'], ['cad', 'SolidWorks practical']];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -246,15 +246,26 @@ function plain(v) {
   if ('booleanValue' in v) return v.booleanValue;
   return null;
 }
-async function fetchRecords(t, day) {
+async function fetchDay(t, day) {
   const r = await fetch(PARENT + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examprogress' }], where: { fieldFilter: { field: { fieldPath: 'day' }, op: 'EQUAL', value: { stringValue: day } } }, limit: 2000 } }) });
+  return parseRun(r);
+}
+async function parseRun(r) {
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j[0] && j[0].error && j[0].error.message) || (j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return (j || []).filter(x => x.document).map(x => { const o = { id: x.document.name.split('/').pop() }; const f = x.document.fields || {}; Object.keys(f).forEach(k => o[k] = plain(f[k])); return o; });
+}
+// Reads only records changed since the last poll (each record read counts against the Firebase free quota).
+async function fetchRecords(t, day, since) {
+  const r = await fetch(PARENT + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examprogress' }], where: { fieldFilter: { field: { fieldPath: 'updatedAt' }, op: 'GREATER_THAN', value: { integerValue: String(since) } } }, limit: 2000 } }) });
   const j = await r.json().catch(() => null);
   if (!r.ok) { const e = new Error((j && j[0] && j[0].error && j[0].error.message) || (j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
   return (j || []).filter(x => x.document).map(x => { const o = { id: x.document.name.split('/').pop() }; const f = x.document.fields || {}; Object.keys(f).forEach(k => o[k] = plain(f[k])); return o; });
 }
 
-let recs = [], timer = null, lastOk = 0, busy = false;
+let recs = [], timer = null, lastOk = 0, busy = false, cache = {}, cacheDay = '', newest = 0, fullAt = 0;
 async function start() {
   clearTimeout(timer);
   let t = null;
@@ -269,7 +280,17 @@ async function poll() {
   try {
     const t = await token();
     if (!t) { busy = false; return start(); }
-    recs = window.__fxMock ? window.__fxMock() : await fetchRecords(t, $('day').value || FX.today());
+    if (window.__fxMock) recs = window.__fxMock();
+    else {
+      const day = $('day').value || FX.today();
+      // full reload of the day every 30 min (catches a student computer whose clock is off); otherwise only recent changes
+      if (cacheDay !== day || Date.now() - fullAt > 30 * 60000) { cacheDay = day; cache = {}; newest = new Date(day + 'T00:00:00').getTime() - 1; fullAt = Date.now(); }
+      let got;
+      try { got = await fetchRecords(t, day, Object.keys(cache).length ? newest - 5 * 60000 : newest); }
+      catch (e) { if (e.status === 401 || e.status === 403) throw e; got = await fetchDay(t, day); } // fallback: whole day
+      got.forEach(x => { cache[x.id] = x; if ((x.updatedAt || 0) > newest) newest = x.updatedAt; });
+      recs = Object.values(cache).filter(x => x.day === day);
+    }
     lastOk = Date.now(); $('setup').classList.add('hidden');
     draw();
   } catch (e) {
@@ -354,7 +375,9 @@ function detail(st) {
   }).join('') + '</div>';
 }
 // "Last, First" sorts as typed; "First Last" sorts by its last word
-function lastFirst(n) { n = String(n || '').trim().toLowerCase(); if (n.includes(',')) return n; const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] + ', ' + w.slice(0, -1).join(' ') : n; }
+function lastFirst(n) { n = String(n || '').replace(/ #\S+$/, '').trim().toLowerCase(); if (n.includes(',')) return n; const w = n.split(/\s+/); return w.length > 1 ? w[w.length - 1] + ', ' + w.slice(0, -1).join(' ') : n; }
+// "Last, First #ID" -> "first last" for sorting by first name
+function firstLast(n) { const lf = lastFirst(String(n || '').replace(/ #\S+$/, '')), i = lf.indexOf(','); return i < 0 ? lf : lf.slice(i + 1).trim() + ' ' + lf.slice(0, i); }
 // finished parts count most, then answers so far
 function progressOf(st) { return EXAMS.reduce((t, [k]) => { const r = st.cur[k]; return t + (!r ? 0 : r.status === 'done' ? 1000 : 1 + (Number(r.done) || 0)); }, 0); }
 const open = new Set();
@@ -367,8 +390,10 @@ function draw() {
   $('periods').querySelectorAll('button').forEach(b => b.onclick = () => { periodFilter = b.dataset.p === 'all' ? 'all' : +b.dataset.p; draw(); });
   const list = students.filter(s => periodFilter === 'all' || s.period === periodFilter);
   const how = $('sort').value, byName = (a, b) => lastFirst(a.name).localeCompare(lastFirst(b.name));
+  const byFirst = (a, b) => firstLast(a.name).localeCompare(firstLast(b.name));
   list.sort(how === 'least' ? (a, b) => progressOf(a) - progressOf(b) || byName(a, b)
     : how === 'most' ? (a, b) => progressOf(b) - progressOf(a) || byName(a, b)
+    : how === 'first' ? byFirst
     : how === 'period' ? (a, b) => (a.period || 0) - (b.period || 0) || byName(a, b) : byName);
   // summary
   $('sum').innerHTML = EXAMS.map(([k, label]) => {
