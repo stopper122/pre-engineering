@@ -109,6 +109,16 @@ details summary{cursor:pointer;font-weight:700}
 .xcode{font:700 15px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:2px dashed var(--accent);border-radius:10px;padding:12px;word-break:break-all;user-select:all}
 .xerr{color:var(--bad);font-weight:700;min-height:1.2em}
 </style>
+<style>
+/* built-in calculator (final-exam/calc.js) styled for this page */
+:root{--surface:var(--panel)}
+.hidden{display:none!important}
+.calcbtn,.calc button{font:700 1rem var(--body);border-radius:10px;cursor:pointer;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:8px 14px}
+.calc button.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.calc input{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.calc .muted{color:var(--muted)} .calc .small{font-size:.85rem}
+button.calcbtn{left:auto;width:auto}section.calc{left:auto}.calc .keys button{width:auto}
+</style>
 </head>
 <body>
 <div class="app">
@@ -211,6 +221,7 @@ details summary{cursor:pointer;font-weight:700}
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="final-exam/bank.js?v=14"></script>
 <script src="final-exam/core.js?v=19"></script>
+<script src="final-exam/calc.js?v=1"></script>
 <script src="final-exam/live.js?v=1"></script>
 <script>
 (()=>{
@@ -1067,6 +1078,12 @@ else if(PRACTICE){ teacherChanged(); practiceInit(); }
 else if(q){ const c=decode(q); if(c){ teacherChanged(); loadScenario(c,q); showTab('diag'); } else { teacherChanged(); flash('That scenario link is broken. Ask your teacher for the code.',true); } }
 else teacherChanged();
 update(); setInterval(tick,250);
+// ---------- built-in calculator: in the final its history is saved with the attempt; elsewhere on this computer ----------
+if(window.FXCalc){
+  let labCalc=[]; try{ labCalc=JSON.parse(localStorage.getItem('pe-lab-calc')||'[]'); }catch(e){}
+  FXCalc.init({ hist:()=>EXAM?(X?(X.calc=X.calc||[]):labCalc):labCalc, save:()=>{ if(EXAM&&X) xsave(); else try{ localStorage.setItem('pe-lab-calc',JSON.stringify(labCalc.slice(-60))); }catch(e){} } });
+  const calcOn=()=>FXCalc.show(EXAM?!!(X&&X.stage==='round'):true); calcOn(); setInterval(calcOn,1000);
+}
 })();
 </script>
 </body>
