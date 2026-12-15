@@ -113,6 +113,7 @@ tr.flag td{background:var(--warn-soft)}
   <section class="panel">
     <h2>3. Scores</h2>
     <p class="muted small">Click a row to see each question the student got, its level, and whether it was right. Rows in red need a look.</p>
+    <label class="muted small">Sort <select id="sortBy"><option value="period">Period, then last name</option><option value="last">Last name</option><option value="first">First name</option><option value="high">Final score, high to low</option><option value="low">Final score, low to high</option></select></label>
     <div class="tablewrap"><table>
       <thead><tr id="head"></tr></thead>
       <tbody id="rows"><tr><td colspan="20" class="muted">No codes yet.</td></tr></tbody>
@@ -271,7 +272,17 @@ function detailHTML(r){
     out.push(`<div><b>SolidWorks practical</b> <span class="muted">(started ${when(r.d.start)}, ${r.d.minutes} min) · parts ${cp.parts.toFixed(1)}${cp.asm != null ? ' · assembly ' + cp.asm.toFixed(1) : ' · (older code: parts only)'}</span><ol>${r.d.items.map(x => (x.x & 8) && x.lv === 1 && (x.x & 7) === 0 && r.d.items.filter(y => y.x & 8).length === 1 ? '<li>Assembly round not reached → 0</li>' : `<li>${x.x & 8 ? 'Assembly' : 'Part drawing'} Level ${x.lv} <span class="muted">(${x.x & 8 ? 'A' : 'F'}${x.lv} version ${FX.examVariant(r.d.name, r.d.start, (x.x & 8 ? 'A' : 'F') + x.lv)})</span>: rubric <b>${x.x & 7}</b>/4 → shows level ${FX.cadDemo(x.lv, x.x & 7)}</li>`).join('')}</ol></div>`); }
   return out.join('');
 }
+// "Last, First #ID": sort keys without the ID
+function nameKey(n, firstFirst){ const t = String(n||'').replace(/ #\S+$/,'').toLowerCase(), i = t.indexOf(','); return i < 0 ? t : firstFirst ? t.slice(i+1).trim()+' '+t.slice(0,i) : t; }
+function sortResults(){
+  const how = ($('sortBy') && $('sortBy').value) || 'period', last = (a,b) => nameKey(a.name).localeCompare(nameKey(b.name));
+  const cmp = how === 'last' ? last : how === 'first' ? (a,b) => nameKey(a.name,true).localeCompare(nameKey(b.name,true))
+    : how === 'high' ? (a,b) => (b.avg||0)-(a.avg||0) || last(a,b) : how === 'low' ? (a,b) => (a.avg||0)-(b.avg||0) || last(a,b)
+    : (a,b) => (a.period||0)-(b.period||0) || last(a,b);
+  results.sort((a,b) => (a.bad?1:0)-(b.bad?1:0) || cmp(a,b));
+}
 function draw(){
+  sortResults();
   if (window.FXReports) setTimeout(FXReports.refresh);
   const n = results.filter(r=>!r.bad).length;
   $('count').textContent = n ? n + ' student' + (n>1?'s':'') : 'No codes found';
@@ -286,6 +297,7 @@ function draw(){
   }).join('');
   document.querySelectorAll('tr.main').forEach(tr => tr.onclick = () => $('d'+tr.dataset.i).classList.toggle('hidden'));
 }
+if ($('sortBy')) { try { $('sortBy').value = localStorage.getItem('fxResults.sort') || 'period'; } catch(e){} $('sortBy').onchange = () => { try { localStorage.setItem('fxResults.sort', $('sortBy').value); } catch(e){} draw(); }; }
 function csv(){
   if (!results.length) return;
   const q = v => '"' + String(v).replace(/"/g,'""') + '"';

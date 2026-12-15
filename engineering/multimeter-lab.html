@@ -110,6 +110,16 @@ details summary{cursor:pointer;font-weight:700}
 .xcode{font:700 15px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:2px dashed var(--accent);border-radius:10px;padding:12px;word-break:break-all;user-select:all}
 .xerr{color:var(--bad);font-weight:700;min-height:1.2em}
 </style>
+<style>
+/* built-in calculator (final-exam/calc.js) styled for this page */
+:root{--surface:var(--panel)}
+.hidden{display:none!important}
+.calcbtn,.calc button{font:700 1rem var(--body);border-radius:10px;cursor:pointer;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:8px 14px}
+.calc button.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.calc input{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.calc .muted{color:var(--muted)} .calc .small{font-size:.85rem}
+button.calcbtn{left:auto;width:auto}section.calc{left:auto}.calc .keys button{width:auto}
+</style>
 </head>
 <body>
 <div class="app">
@@ -212,6 +222,7 @@ details summary{cursor:pointer;font-weight:700}
 <div class="xov" id="xov" hidden><div class="xbox" id="xbox"></div></div>
 <script src="../final-exam/bank.js?v=14"></script>
 <script src="core.js?v=19"></script>
+<script src="../final-exam/calc.js?v=1"></script>
 <script src="../final-exam/live.js?v=1"></script>
 <script>
 (()=>{
@@ -736,6 +747,7 @@ const EXAM=new URLSearchParams(location.search).has('exam')&&!!window.FX;
 const XROUNDS=0, // troubleshooting boards. 0 = measuring only (Jason 2026-12-03: faults not covered enough yet; maybe 5 next semester)
  XKEY='eng-circuit-final-v1', XATT='eng-circuit-final-attempts';
 const XLOCK=false; // testing mode while false: no start code, no PIN to reset. Set true to lock it down.
+const XRESET_PIN=true; // Jason 2026-12-15: reset needs the teacher PIN even in testing mode
 const XPIN='631e12b3c5771f9066047246d9f20496e3334803eb708835e5b52a0a949ec35e';
 const XPOOL={
  1:[c=>{c.bulb.L1='blown'},c=>{c.bulb.L2='blown'},c=>{c.bulb.L3='blown'},c=>{c.bulb.L4='blown'},c=>{c.sw.S2='open'},c=>{c.sw.S3='open'}],
@@ -934,12 +946,12 @@ function examDone(){
   <p class="note" id="xlivest" hidden style="font-weight:600;color:var(--ink)"></p>
   <div class="xcode" id="xcodeOut">${X.code}</div>
   <div class="row"><button class="btn primary" id="xcopy" type="button">Copy code</button><span class="note" id="xcopied"></span></div>
-  <details><summary class="note">${XLOCK?'Teacher: reset this computer':'Start a new attempt (testing mode)'}</summary><div class="rows" style="margin-top:8px">${XLOCK?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
+  <details><summary class="note">Teacher: reset this computer</summary><div class="rows" style="margin-top:8px">${XRESET_PIN?'<label>Teacher PIN<input id="xpin" type="password" inputmode="numeric" autocomplete="off"></label>':'<input id="xpin" type="hidden" value="">'}<div><button class="btn small" id="xreset" type="button">Reset</button></div><p class="xerr" id="xperr"></p></div></details>`);
   FX.queueResult({exam:'Circuit',name:X.name,period:X.period,score:X.score,details:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', '),attempt:X.attempt,minutes:Math.round((X.end-X.start)/60000),start:X.start,code:X.code});
   FX.watchResult(X.code,$('xsheet')); xliveWatch($('xlivest'));
   $('xcopy').onclick=()=>copyText(X.code,$('xcopied'));
   $('xreset').onclick=async()=>{ let h=''; try{ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fx-teacher|'+$('xpin').value.trim())); h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){}
-    if(XLOCK&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
+    if(XRESET_PIN&&h!==XPIN){ $('xperr').textContent='Wrong PIN.'; return; } try{ localStorage.removeItem(XKEY); }catch(e){} X=null; $('examTag').hidden=true; examStartScreen(); };
 }
 function examInit(){
   $('teachTabBtn').hidden=true; $('tab-teach').hidden=true; $('practiceBox').hidden=true; $('scenarioTag').hidden=true;
@@ -1067,6 +1079,12 @@ else if(PRACTICE){ teacherChanged(); practiceInit(); }
 else if(q){ const c=decode(q); if(c){ teacherChanged(); loadScenario(c,q); showTab('diag'); } else { teacherChanged(); flash('That scenario link is broken. Ask your teacher for the code.',true); } }
 else teacherChanged();
 update(); setInterval(tick,250);
+// ---------- built-in calculator: in the final its history is saved with the attempt; elsewhere on this computer ----------
+if(window.FXCalc){
+  let labCalc=[]; try{ labCalc=JSON.parse(localStorage.getItem('pe-lab-calc')||'[]'); }catch(e){}
+  FXCalc.init({ hist:()=>EXAM?(X?(X.calc=X.calc||[]):labCalc):labCalc, save:()=>{ if(EXAM&&X) xsave(); else try{ localStorage.setItem('pe-lab-calc',JSON.stringify(labCalc.slice(-60))); }catch(e){} } });
+  const calcOn=()=>FXCalc.show(EXAM?!!(X&&X.stage==='round'):true); calcOn(); setInterval(calcOn,1000);
+}
 })();
 </script>
 </body>
