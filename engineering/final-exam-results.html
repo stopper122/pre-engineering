@@ -206,8 +206,8 @@ const CK_LABELS = {
 const CK_MEAS = {
   1: ['Voltage of the battery (TP1–COM)','Voltage across L1','Voltage across L2','Voltage across L3','Voltage across L4'],
   2: ['Resistance of bulb L1','Resistance of bulb L2','Resistance of bulb L3','Resistance of bulb L4'],
-  3: ['Current through J2 (DCA 200m)','Current through J3 (DCA 200m)','Current through J4 (DCA 200m)','Current through J3, S2 off','Current through J4, S2 off','Current through J2, S3 off'],
-  4: ['Current through J1 (5A, 5ADC jack)','Current through J1, S2 off (5A)','Lit resistance of L3 (measure V and I, Ohm\'s law)','Lit resistance of L1 (measure V and I, Ohm\'s law)','Power of L4 (measure V and I, P = V × I)','Power of L2 (measure V and I, P = V × I)']
+  3: ['Current through J2 (DCA 200m)','Current through J3 (DCA 200m)','Current through J4 (DCA 200m)','Current through J3, S2 off','Current through J4, S2 off','Current through J2, S3 off','Lit resistance of a bulb (current given, measure V, Ohm\'s law)','Power of a bulb (current given, measure V, P = V × I)'],
+  4: ['Current through J1 (5A, 5ADC jack)','Current through J1, S2 off (5A)','Lit resistance of L3 (measure V and I, Ohm\'s law)','Lit resistance of L1 (measure V and I, Ohm\'s law)','Power of L4 (measure V and I, P = V × I)','Power of L2 (measure V and I, P = V × I)','Branch current through J2, J3 or J4 (DCA 200m)']
 };
 const keyOf = (name, period) => String(name||'').toLowerCase().replace(/[^a-z,]/g,'') + '|' + period;
 const when = d => d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});

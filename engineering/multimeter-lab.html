@@ -765,18 +765,37 @@ const MPOOL={ // x = 8 + index; keep in the same order as CK_MEAS in final-exam-
  3:[{t:'i',j:'J2'},{t:'i',j:'J3'},{t:'i',j:'J4'},{t:'i',j:'J3',off:['S2']},{t:'i',j:'J4',off:['S2']},{t:'i',j:'J2',off:['S3']}],
  4:[{t:'i',j:'J1'},{t:'i',j:'J1',off:['S2']},{t:'c',q:'R',bulb:'L3'},{t:'c',q:'R',bulb:'L1'},{t:'c',q:'P',bulb:'L4'},{t:'c',q:'P',bulb:'L2'}]
 };
+// Jason 2026-12-16: little current reading was done in class, so current is cut back to level 4 only (it decides a true 4),
+// and Ohm's law / power give the current: students measure the bulb's voltage and calculate. Never reorder or remove
+// MPOOL entries (old result codes name tasks by level + index); add new ones in free slots (index 6-7) and list here
+// which ones the final and practice use. b = the bulb (or jumper) picked for that task, saved with the task.
+MPOOL[3][6]={t:'c',q:'R',given:true,pick:['L1','L2','L3','L4']};
+MPOOL[3][7]={t:'c',q:'P',given:true,pick:['L1','L2','L3','L4']};
+MPOOL[4][6]={t:'i',pick:['J2','J3','J4']};
+const XELIG={1:[1,2,3,4],2:[0,1,2,3],3:[6,7],4:[0,1,6]}; // level 1 skips the battery (that is the warm-up)
 const BPOST={L1:['TP5','TP6'],L2:['TP8','COM'],L3:['TP10','COM'],L4:['TP12','COM']};
 const isMeas=it=>!!(it.x&8);
-const mTask=it=>MPOOL[it.lv][(it.x&7)%MPOOL[it.lv].length];
+const mTask=it=>{ const m=MPOOL[it.lv][(it.x&7)%MPOOL[it.lv].length]; if(!m.pick) return m; const b=it.b||m.pick[0]; return m.t==='i'?{...m,j:b}:{...m,bulb:b}; };
+// Current handed to the student on a "current given" task: the bulb's true lit current, rounded to the mA.
+function givenI(m){ const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
+  const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)); Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
+  return Math.round(V/e.R*1000)/1000; }
+const iTxt=I=>`${I.toFixed(3)} A (${Math.round(I*1000)} mA)`;
+// Task with its random bulb/jumper chosen (r = seeded rng, or Math.random in practice).
+function withPick(lv,i,rnd){ const m=MPOOL[lv][i], t={lv,x:8+i}; if(m.pick) t.b=m.pick[Math.floor(rnd()*m.pick.length)]; return t; }
 const swText=m=>m.off&&m.off.length?` with switch <b>${m.off.join(', ')}</b> turned <b>OFF</b> (every other switch on)`:' with every switch on';
+// Jason 2026-12-16: Engineering P2 got lit resistance 1 of 8, likely V ÷ mA without converting. Reminder on every calculate task.
+const MA_TIP=' <span class="matip"><b>Remember:</b> on DCA 200m the meter reads in <b>milliamps (mA)</b>. Change mA to amps first (mA ÷ 1000, so 98.0 mA = 0.098 A), then use the formula.</span>';
 function mText(m){
   if(m.t==='v') return `Measure the <b>voltage</b> across ${m.what}${swText(m)}.`;
   if(m.t==='r') return `Measure the <b>resistance</b> of bulb <b>${m.bulb}</b> by itself (cold, out of the circuit).`;
   if(m.t==='i') return `Measure the <b>current</b> flowing through jumper <b>${m.j}</b>${swText(m)}.`;
-  return m.q==='R'?`Find the <b>resistance</b> of bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use Ohm's law and type your answer in ohms.`
-    :`Find the <b>power</b> used by bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use P = V × I and type your answer in watts.`;
+  if(m.given){ const I=givenI(m), sw='with every switch on'; return m.q==='R'?`Find the <b>resistance</b> of bulb <b>${m.bulb}</b> while it is lit, ${sw}. The current through ${m.bulb} is <b>${iTxt(I)}</b>. Measure the voltage across ${m.bulb}, then use Ohm's law (R = V ÷ I) and type your answer in ohms.`
+    :`Find the <b>power</b> used by bulb <b>${m.bulb}</b> while it is lit, ${sw}. The current through ${m.bulb} is <b>${iTxt(I)}</b>. Measure the voltage across ${m.bulb}, then use P = V × I and type your answer in watts.`; }
+  return m.q==='R'?`Find the <b>resistance</b> of bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use Ohm's law and type your answer in ohms.${MA_TIP}`
+    :`Find the <b>power</b> used by bulb <b>${m.bulb}</b> while it is lit, with every switch on. Measure what you need, then use P = V × I and type your answer in watts.${MA_TIP}`;
 }
-function mPlain(m){ return m.t==='v'?'Voltage across '+m.what:m.t==='r'?'Resistance of bulb '+m.bulb:m.t==='i'?'Current through '+m.j+(m.off?' ('+m.off.join(',')+' off)':''):(m.q==='R'?'Lit resistance of ':'Power of ')+m.bulb; }
+function mPlain(m){ if(m.given) return (m.q==='R'?'Lit resistance of ':'Power of ')+m.bulb+' (current given)'; return m.t==='v'?'Voltage across '+m.what:m.t==='r'?'Resistance of bulb '+m.bulb:m.t==='i'?'Current through '+m.j+(m.off?' ('+m.off.join(',')+' off)':''):(m.q==='R'?'Lit resistance of ':'Power of ')+m.bulb; }
 // The true value for the task's board state (switches as the task says, jumpers in except the one measured).
 function mExpected(m){
   if(m.t==='r') return LAMPS.ok.Rc;
@@ -785,7 +804,9 @@ function mExpected(m){
   let v;
   if(m.t==='v'){ const s=solve(null); v=Math.abs((s.V[m.a]||0)-(s.V[m.b]||0)); }
   else if(m.t==='i'){ run.jump[m.j]=false; const e={a:JPOS[m.j][0],b:JPOS[m.j][1],R:.01,id:'meter'}; const s=solve(e); v=Math.abs(s.cur(e)); }
-  else { const s=solve(null); const e=s.lamps.find(x=>x.id===m.bulb); const V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)); v=m.q==='R'?e.R:V*V/e.R; }
+  else { const s=solve(null); const e=s.lamps.find(x=>x.id===m.bulb); const V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0));
+    if(m.given){ Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); const I=givenI(m); return m.q==='R'?V/I:V*I; }
+    v=m.q==='R'?e.R:V*V/e.R; }
   Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); return v;
 }
 // Meter tasks are graded from the live meter: right function, right place, the task's switch settings, and a real
@@ -829,7 +850,7 @@ function xlive(){
   if(!window.FXLive||!X||X.practice||!X.start) return;
   const M=measItems(), done=X.stage==='done';
   FXLive.report({exam:'circuit',name:X.name,period:X.period,start:X.start,attempt:X.attempt,leaves:X.leaves,status:done?'done':'working',
-    step:done?'Finished':(X.cur?(isMeas(X.cur)?'Measure task '+(nMeas()+1)+' (level '+X.cur.lv+')':'Fault '+(nFault()+1)+' of '+XROUNDS):'Between tasks'),
+    step:done?'Finished':(X.cur?(X.cur.warm?'Warm-up (not scored)':isMeas(X.cur)?'Measure task '+(nMeas()+1)+' (level '+X.cur.lv+')':'Fault '+(nFault()+1)+' of '+XROUNDS):'Between tasks'),
     done:X.items.length,total:0,right:X.items.filter(i=>i.ok).length,est:X.items.length?FX.circuitScore(X.items):null,score:done?X.score:null,code:X.code||'',
     detail:X.items.map(it=>(isMeas(it)?mPlain(mTask(it)):'Fault L'+it.lv)+(it.ok?' ✓':' ✗')).join(', ')});
 }
@@ -849,6 +870,8 @@ function examIntro(){
   $('checkBtn').textContent=calc?'Lock in my answer':meas?'Lock in this reading':'Submit diagnosis';
   if(meas&&X.practice){ $('diagIntro').innerHTML=`<b>Practice task ${X.items.length+1} (Level ${X.cur.lv}).</b> ${mText(mTask(X.cur))} The board is working normally.${calc?' Type your answer below, then press <b>Check my answer</b>.':' Set up the meter, take the reading, then press <b>Check my answer</b> while the meter shows it.'}`;
     $('checkBtn').textContent='Check my answer'; $('checkBtn').disabled=false; $('tries').textContent=''; return; }
+  if(meas&&X.cur.warm){ $('diagIntro').innerHTML=`<b>Warm-up (does not count).</b> ${mText(mTask(X.cur))} Get used to the meter: turn the dial, pick the jack for the red lead, and click two test points to place the probes. Then press <b>Check my warm-up</b> while the meter shows the reading. You can try as many times as you need.`;
+    $('checkBtn').textContent='Check my warm-up'; $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   if(meas){ $('diagIntro').innerHTML=`<b>${XROUNDS?'Part 1: ':''}Measure, task ${nMeas()+1}.</b> ${mText(mTask(X.cur))} The board is working normally.${calc?' Type your answer below, then press <b>Lock in my answer</b>.':' Set up the meter, take the reading, then press <b>Lock in this reading</b> while the meter shows it.'} You get <b>one</b> try per task.`;
     $('checkBtn').disabled=false; $('tries').textContent=''; return; }
   $('diagIntro').innerHTML=`<b>Part 2: Troubleshoot, fault ${nFault()+1} of ${XROUNDS}.</b> There is <b>1</b> problem hidden on this board. Measure until you are sure, then pick where it is and what kind. You get <b>one</b> answer per fault, and you won't be told if it was right.`;
@@ -859,14 +882,16 @@ function examSetupBoard(){
   resetBulbs(); for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
   run.ptcTrip=false; run.fuse=true; run.probe={r:null,b:null}; run.sel='r'; run.pos=POS.findIndex(p=>p.id==='dcv2000m'); run.jack='vma';
   logRows=[]; renderLog(); $('ansLoc').value=''; $('ansType').value=''; $('ansMsg').hidden=true;
-  $('examTag').hidden=false; $('examTag').textContent=X.practice?`Practice · ${X.mode==='set'?'practice set':'Level '+X.mode} · task ${X.items.length+1}`:isMeas(it)?`Final practical · Measure task ${nMeas()+1} · ${X.name}`:`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
+  $('examTag').hidden=false; $('examTag').textContent=X.practice?`Practice · ${X.mode==='set'?'practice set':'Level '+X.mode} · task ${X.items.length+1}`:isMeas(it)?(it.warm?`Final practical · Warm-up (not scored) · ${X.name}`:`Final practical · Measure task ${nMeas()+1} · ${X.name}`):`Final practical · Fault ${nFault()+1} of ${XROUNDS} · ${X.name}`;
   examIntro(); showTab('diag'); update();
 }
 function examPick(){
   if(!measDone()){
-    const M=measItems(), lv=FX.nextLevel(M,FX.CIRCUIT_GUESS), r=FX.rng((X.seed+M.length*104729)>>>0);
-    const used=new Set(M.filter(i=>i.lv===lv).map(i=>i.x&7)); let opts=MPOOL[lv].map((_,i)=>i).filter(i=>!used.has(i)); if(!opts.length) opts=MPOOL[lv].map((_,i)=>i);
-    X.cur={lv,x:8+r.pick(opts)}; return; }
+    // Jason 2026-12-16: start on a voltage task (level 1). Engineering P2 started on bench resistance and 4 of 16 never recovered.
+    const M=measItems(), lv=M.length?FX.nextLevel(M,FX.CIRCUIT_GUESS):1, r=FX.rng((X.seed+M.length*104729)>>>0);
+    const used=new Set(M.filter(i=>i.lv===lv&&!MPOOL[lv][i.x&7].pick).map(i=>i.x&7)); // tasks with a random bulb can repeat
+    let opts=XELIG[lv].filter(i=>!used.has(i)); if(!opts.length) opts=XELIG[lv];
+    X.cur=withPick(lv,r.pick(opts),r); return; }
   const F=X.items.filter(i=>!isMeas(i));
   const lv=FX.nextLevel(F,FX.CIRCUIT_GUESS);
   const used=new Set(F.filter(i=>i.lv===lv).map(i=>i.x));
@@ -884,14 +909,21 @@ function examStart(){
   if(XLOCK&&v('xcode')!==FX.startCode(FX.today())) return err.textContent='That start code is not right. Ask Mr. Brown.';
   let attempt=1; try{ attempt=(+localStorage.getItem(XATT)||0)+1; localStorage.setItem(XATT,attempt); }catch(e){}
   X={stage:'round',name:(last+', '+first).slice(0,40-tag.length)+tag,period:+period,start:Date.now(),leaves:0,attempt,seed:FX.hash32(first+last+Date.now()+Math.random()),items:[],cur:null};
-  examPick(); xsave(); xlive(); xov(''); examSetupBoard();
+  // Unscored warm-up first (Jason 2026-12-16): battery voltage, retries allowed, feedback after a miss. Not in X.items or the code.
+  X.cur={lv:1,x:8,warm:true}; X.warmTries=0; xsave(); xlive(); xov(''); examSetupBoard();
+}
+function warmDone(skipped){
+  X.cur=null; examPick(); xsave(); xlive();
+  xov(`<h2>${skipped?'Warm-up skipped.':'Warm-up done. Nice!'}</h2><p>That one did not count. Now the <b>scored</b> tasks start: one try each, and no feedback until the end.</p><div><button class="btn primary" id="xnext" type="button">Start scored task 1</button></div>`);
+  $('xnext').onclick=()=>{ xov(''); examSetupBoard(); };
 }
 function examStartScreen(){
   xov(`<span class="note" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">Mr. Brown's Engineering · Final</span>
   <h2>Circuit Practical</h2>
   <p>${XROUNDS?'<b>Part 1, Measure:</b> ':''}Measuring tasks on a working board: set up the meter yourself and take real readings (voltage, resistance, current, and a couple of Ohm's law and power problems). The tasks get harder when you get one right and easier when you miss one. You'll get between ${XMIN} and ${XMAX} tasks: it stops as soon as your level is clear, so a different number than a classmate is normal.</p>
   ${XROUNDS?'':'<!--'}<p><b>Part 2, Troubleshoot:</b> ${XROUNDS} boards, one hidden fault each. Use the meter, record your readings, then pick where the fault is and what kind it is. Get one right and the next fault is a little harder; miss one and the next is a little easier.</p>${XROUNDS?'':'-->'}
-  <p class="note">You get one try per task${XROUNDS?' and one answer per fault':''}, with no hints. Stay on this page: leaving it is counted.</p>
+  <p>It starts with a <b>warm-up</b> that does not count, so you can get used to the meter first.</p>
+  <p class="note">After the warm-up you get one try per task${XROUNDS?' and one answer per fault':''}, with no hints. Stay on this page: leaving it is counted.</p>
   <div class="two"><label>First name<input id="xfirst" maxlength="20" autocomplete="given-name"></label><label>Last name<input id="xlast" maxlength="20" autocomplete="family-name"></label></div>
   <div class="two"><label>Student ID<input id="xsid" inputmode="numeric" maxlength="10" autocomplete="off"></label><span></span></div>
   <div class="two"><label>Class period<select id="xper"><option value="">Choose…</option>${[2,3,4].map(p=>`<option value="${p}">Period ${p}${p===2?' (Engineering)':''}</option>`).join('')}</select></label>${XLOCK?'<label>Start code<input id="xcode" inputmode="numeric" maxlength="4" autocomplete="off"></label>':'<span></span>'}</div>
@@ -910,12 +942,17 @@ function examMeasure(){
   const calc=mTask(X.cur).t==='c';
   if(calc&&!$('calcIn').value.trim()){ box.className='msg mid'; box.textContent='Type your answer first.'; return; }
   if(!calc&&(!run.on||!run.probe.r||!run.probe.b)){ box.className='msg mid'; box.textContent='Turn the meter on and place both probes first.'; return; }
+  if(X.cur.warm){ compute(); const m=mTask(X.cur);
+    if(mGrade(m)){ box.hidden=true; warmDone(false); return; }
+    X.warmTries=(X.warmTries||0)+1; xsave(); const why=mWhy(m);
+    box.className='msg bad'; box.innerHTML=`Not quite. ${why.length?why.map(xesc).join(' '):'The reading was not right yet.'}${X.warmTries>=2?`<br><b>How:</b> ${mHow(m)}`:''}<br><button class="btn small" id="xskip" type="button">Skip the warm-up and start the scored tasks</button>`;
+    $('xskip').onclick=()=>{ box.hidden=true; warmDone(true); }; return; }
   const shown=d===OVER?'1 (over range)':d;
   box.className='msg mid'; box.innerHTML=`${calc?`Lock in your answer <b>${xesc($('calcIn').value.trim())}${hasUnit($('calcIn').value)?'':' '+(mTask(X.cur).q==='R'?'Ω':'W')}</b>`:`Lock in the meter reading <b>${xesc(shown)}</b> on <b>${xesc(curPos().name)}</b>`}? You can't change it after this. <button class="btn small primary" id="xyes" type="button">Lock it in</button> <button class="btn small" id="xno" type="button">Keep working</button>`;
   $('xno').onclick=()=>{ box.hidden=true; };
   $('xyes').onclick=()=>{
     compute(); const ok=mGrade(mTask(X.cur));
-    X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null; box.hidden=true;
+    X.items.push({lv:X.cur.lv,x:X.cur.x,ok,b:X.cur.b}); X.cur=null; box.hidden=true;
     examNext(`Task ${nMeas()} locked in.`);
   };
 }
@@ -928,7 +965,7 @@ function examSubmit(){
   $('xno').onclick=()=>{ box.hidden=true; };
   $('xyes').onclick=()=>{
     const ok=faults(cfg).some(f=>f.type===type&&(f.loc===loc||(type==='short'&&near(f.loc,loc))));
-    X.items.push({lv:X.cur.lv,x:X.cur.x,ok}); X.cur=null;
+    X.items.push({lv:X.cur.lv,x:X.cur.x,ok,b:X.cur.b}); X.cur=null;
     examNext(`Fault ${nFault()} locked in.`);
   };
 }
@@ -982,6 +1019,7 @@ function mHow(m){
   const want=mExpected(m), sw=m.off&&m.off.length?`Turn <b>${m.off.join(', ')}</b> OFF (others on). `:'Leave every switch on. ';
   if(m.t==='v') return `${sw}Dial on <b>DCV 20</b>, red lead in <b>VΩmA</b>, probes on <b>${m.a}</b> and <b>${m.b}</b> (across the part). It reads about <b>${fmtV(want)}</b>.`;
   if(m.t==='r') return `Tap bulb <b>${m.bulb}</b> to move it to the test bench (resistance is measured with no power on the part). Dial on <b>Ω 200</b>, red lead in <b>VΩmA</b>, probes on <b>Bench A</b> and <b>Bench B</b>. A cold bulb reads about <b>${want.toFixed(1)} Ω</b>.`;
+  if(m.given){ const I=givenI(m), want2=mExpected(m); return `Leave every switch on. Measure the voltage across ${m.bulb} (DCV 20, red lead in VΩmA, probes on ${BPOST[m.bulb].join(' and ')}): about <b>${fmtV(m.q==='R'?want2*I:want2/I)}</b>. The current was given: ${iTxt(I)}. Use it in amps. Then ${m.q==='R'?`R = V ÷ I ≈ <b>${want2.toFixed(1)} Ω</b>`:`P = V × I ≈ <b>${want2.toFixed(2)} W</b>`}.`; }
   if(m.t==='i'){ const big=m.j==='J1'; return `${sw}Tap jumper <b>${m.j}</b> to pull it out, then put the meter in its place: probes on <b>${JPOS[m.j][0]}</b> and <b>${JPOS[m.j][1]}</b>. ${big?'This is the total current (about '+fmtI(want)+'), more than 200 mA, so use <b>5A</b> with the red lead in <b>5ADC</b>.':'Dial on <b>DCA 200m</b>, red lead in <b>VΩmA</b>.'} It reads about <b>${fmtI(want)}</b>.`; }
   const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
   const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)), I=V/e.R;
@@ -1000,7 +1038,7 @@ function mWhy(m){
       if(m.q==='R'&&Math.abs(v-1/want)<.1*(1/want)) out.push('It looks like you divided I ÷ V. Resistance is V ÷ I.');
       const near=(a,b)=>Math.abs(a-b)<=.1*Math.abs(b);
       if(near(v,want*1000)||near(v,want/1000)) out.push(m.q==='R'?'Off by 1000: change the current from mA to A first (mA ÷ 1000), then divide.':'Off by 1000: change the current from mA to A first (mA ÷ 1000), then multiply.');
-      else if(m.q==='P'&&v<want*.25) out.push(`That is much too small. Check your current: with the meter in place of ${BJ[m.bulb]} on DCA 200m it should read around ${(mExpected({t:'i',j:BJ[m.bulb]})*1000).toFixed(0)} (mA). If it read close to 0, the jumper was still in and the current went around the meter.`); }
+      else if(m.q==='P'&&!m.given&&v<want*.25) out.push(`That is much too small. Check your current: with the meter in place of ${BJ[m.bulb]} on DCA 200m it should read around ${(mExpected({t:'i',j:BJ[m.bulb]})*1000).toFixed(0)} (mA). If it read close to 0, the jumper was still in and the current went around the meter.`); }
     return out; }
   const on=(x,y)=>(r===x&&b===y)||(r===y&&b===x);
   if(!run.on) out.push('The meter was OFF.');
@@ -1027,7 +1065,7 @@ function practiceStartScreen(){
   <p>Practice the measuring tasks from the final: set up the meter yourself and take real readings. After each task you see if you were right, the real value, and how to do it.</p>
   <p class="note"><b>Practice set:</b> works like the final. Tasks get harder when you are right and easier when you miss, and it stops once your level is clear (${XMIN} to ${XMAX} tasks).<br><b>One level:</b> keep practicing one kind of task as long as you like.</p>
   <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn primary" id="pset" type="button">Start a practice set</button>${[1,2,3,4].map(L=>`<button class="btn small" data-pl="${L}" type="button">Level ${L}</button>`).join('')}</div>
-  <p class="note">Level 1: voltage · Level 2: a bulb's resistance · Level 3: branch current (200 mA) · Level 4: total current on 5A, and Ohm's law / power from your readings.</p>
+  <p class="note">Level 1: voltage · Level 2: a bulb's resistance · Level 3: Ohm's law / power (current given, you measure the voltage) · Level 4: measuring current (branch current on 200 mA, total current on 5A)</p>
   ${h.n?`<p class="note">On this computer: ${h.n} tasks practiced, ${h.ok} right. By level: L1 ${lv(1)} · L2 ${lv(2)} · L3 ${lv(3)} · L4 ${lv(4)}.${h.sets.length?` Last practice set level: <b>${h.sets[h.sets.length-1].toFixed(1)}</b>.`:''}</p>`:''}
   <div class="row" style="gap:8px"><a class="btn small" href="final-practice.html">← Final Exam Practice</a><a class="btn small" href="multimeter-lab.html">Free lab (no tasks)</a></div>`);
   $('pset').onclick=()=>practiceBegin('set');
@@ -1036,15 +1074,15 @@ function practiceStartScreen(){
 function practiceBegin(mode){ X={stage:'round',practice:true,mode,seed:FX.hash32(String(Math.random())),items:[],cur:null,name:'Practice'}; practicePick(); xov(''); examSetupBoard(); }
 function practicePick(){
   if(X.mode==='set'){ X.seed=FX.hash32(String(Math.random())); examPick(); return; }
-  const L=X.mode, n=MPOOL[L].length, prev=X.cur?X.cur.x&7:-1; let i; do{ i=Math.floor(Math.random()*n); }while(n>1&&i===prev);
-  X.cur={lv:L,x:8+i};
+  const L=X.mode, el=XELIG[L], prev=X.cur?X.cur.x&7:-1; let i; do{ i=el[Math.floor(Math.random()*el.length)]; }while(el.length>1&&i===prev&&!MPOOL[L][i].pick);
+  X.cur=withPick(L,i,Math.random);
 }
 function practiceCheck(){
   const m=mTask(X.cur), box=$('ansMsg');
   if(m.t==='c'&&!$('calcIn').value.trim()){ box.hidden=false; box.className='msg mid'; box.textContent='Type your answer first.'; return; }
   compute(); const ok=mGrade(m), why=ok?[]:mWhy(m), how=mHow(m);
   const d=last.display&&last.display.val;
-  X.items.push({lv:X.cur.lv,x:X.cur.x,ok});
+  X.items.push({lv:X.cur.lv,x:X.cur.x,ok,b:X.cur.b});
   const h=pLoadHist(); h.n++; if(ok) h.ok++; const bl=h.byLv[X.cur.lv]||(h.byLv[X.cur.lv]={n:0,ok:0}); bl.n++; if(ok) bl.ok++;
   const setDone=X.mode==='set'&&measDone(); let est='';
   if(setDone){ const sc=FX.circuitScore(X.items); h.sets.push(sc); h.sets=h.sets.slice(-20); est=sc.toFixed(1); }
