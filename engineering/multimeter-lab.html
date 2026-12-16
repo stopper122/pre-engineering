@@ -777,8 +777,13 @@ const BPOST={L1:['TP5','TP6'],L2:['TP8','COM'],L3:['TP10','COM'],L4:['TP12','COM
 const isMeas=it=>!!(it.x&8);
 const mTask=it=>{ const m=MPOOL[it.lv][(it.x&7)%MPOOL[it.lv].length]; if(!m.pick) return m; const b=it.b||m.pick[0]; return m.t==='i'?{...m,j:b}:{...m,bulb:b}; };
 // Current handed to the student on a "current given" task: the bulb's true lit current, rounded to the mA.
+// Solve with every bulb in its own socket (Jason 2026-12-16 bug: a bulb left on the test bench made the lit-bulb
+// tasks crash, so "Lock it in" did nothing). Answers for lit-bulb tasks are for the normal board.
+function solveHome(){ const ks={...run.sock}, kb=run.bench;
+  if(kb){ run.sock[kb.home]=kb; run.bench=null; }
+  try{ return solve(null); } finally { for(const L of BULBS) run.sock[L]=ks[L]; run.bench=kb; } }
 function givenI(m){ const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
-  const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)); Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
+  const s=solveHome(), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)); Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
   return Math.round(V/e.R*1000)/1000; }
 const iTxt=I=>`${I.toFixed(3)} A (${Math.round(I*1000)} mA)`;
 // Task with its random bulb/jumper chosen (r = seeded rng, or Math.random in practice).
@@ -804,7 +809,7 @@ function mExpected(m){
   let v;
   if(m.t==='v'){ const s=solve(null); v=Math.abs((s.V[m.a]||0)-(s.V[m.b]||0)); }
   else if(m.t==='i'){ run.jump[m.j]=false; const e={a:JPOS[m.j][0],b:JPOS[m.j][1],R:.01,id:'meter'}; const s=solve(e); v=Math.abs(s.cur(e)); }
-  else { const s=solve(null); const e=s.lamps.find(x=>x.id===m.bulb); const V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0));
+  else { const s=solveHome(); const e=s.lamps.find(x=>x.id===m.bulb); const V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0));
     if(m.given){ Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); const I=givenI(m); return m.q==='R'?V/I:V*I; }
     v=m.q==='R'?e.R:V*V/e.R; }
   Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ); return v;
@@ -1022,7 +1027,7 @@ function mHow(m){
   if(m.given){ const I=givenI(m), want2=mExpected(m); return `Leave every switch on. Measure the voltage across ${m.bulb} (DCV 20, red lead in VΩmA, probes on ${BPOST[m.bulb].join(' and ')}): about <b>${fmtV(m.q==='R'?want2*I:want2/I)}</b>. The current was given: ${iTxt(I)}. Use it in amps. Then ${m.q==='R'?`R = V ÷ I ≈ <b>${want2.toFixed(1)} Ω</b>`:`P = V × I ≈ <b>${want2.toFixed(2)} W</b>`}.`; }
   if(m.t==='i'){ const big=m.j==='J1'; return `${sw}Tap jumper <b>${m.j}</b> to pull it out, then put the meter in its place: probes on <b>${JPOS[m.j][0]}</b> and <b>${JPOS[m.j][1]}</b>. ${big?'This is the total current (about '+fmtI(want)+'), more than 200 mA, so use <b>5A</b> with the red lead in <b>5ADC</b>.':'Dial on <b>DCA 200m</b>, red lead in <b>VΩmA</b>.'} It reads about <b>${fmtI(want)}</b>.`; }
   const keepSw={...run.sw}, keepJ={...run.jump}; for(const k of SWS) run.sw[k]=true; for(const j of JUMPS) run.jump[j]=true;
-  const s=solve(null), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)), I=V/e.R;
+  const s=solveHome(), e=s.lamps.find(x=>x.id===m.bulb), V=Math.abs((s.V[e.a]||0)-(s.V[e.b]||0)), I=V/e.R;
   Object.assign(run.sw,keepSw); Object.assign(run.jump,keepJ);
   const J=BJ[m.bulb], ser=m.bulb==='L1'||m.bulb==='L2';
   const why=m.bulb==='L2'?` L2 has no jumper of its own, so you can't put the meter right next to it. But L2 is in the same series loop as J2 (S2 → J2 → L1 → L2 → COM). In a series loop there is only one path, so the current is the same everywhere in it: what goes through J2 is exactly what goes through L2.`
