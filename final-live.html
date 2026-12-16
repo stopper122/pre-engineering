@@ -94,7 +94,7 @@
     <div class="bar">
       <label>Class <select id="course"><option value="pe">Pre-Engineering</option><option value="eng">Engineering</option></select></label>
       <label>Day <input type="date" id="day"></label>
-      <label>Sort <select id="sort"><option value="name">Last name</option><option value="first">First name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="period">Period, then last name</option></select></label>
+      <label>Sort <select id="sort"><option value="name">Last name</option><option value="first">First name</option><option value="least">Progress: least done first</option><option value="most">Progress: most done first</option><option value="stagemost">Progress stage (finished first), then last name</option><option value="stageleast">Progress stage (not started first), then last name</option><option value="period">Period, then last name</option></select></label>
       <span id="periods" class="bar"></span>
       <span style="flex:1"></span>
       <button class="small" id="signout" hidden>Sign out</button>
@@ -378,6 +378,8 @@ function lastFirst(n) { n = String(n || '').replace(/ #\S+$/, '').trim().toLower
 function firstLast(n) { const lf = lastFirst(String(n || '').replace(/ #\S+$/, '')), i = lf.indexOf(','); return i < 0 ? lf : lf.slice(i + 1).trim() + ' ' + lf.slice(0, i); }
 // finished parts count most, then answers so far
 function progressOf(st) { return EXAMS.reduce((t, [k]) => { const r = st.cur[k]; return t + (!r ? 0 : r.status === 'done' ? 1000 : 1 + (Number(r.done) || 0)); }, 0); }
+// coarse progress for grouping: per exam, finished = 2, started = 1, not started = 0
+function stageOf(st) { return EXAMS.reduce((t, [k]) => { const r = st.cur[k]; return t + (!r ? 0 : r.status === 'done' ? 2 : 1); }, 0); }
 const open = new Set();
 function draw() {
   build();
@@ -391,6 +393,8 @@ function draw() {
   const byFirst = (a, b) => firstLast(a.name).localeCompare(firstLast(b.name));
   list.sort(how === 'least' ? (a, b) => progressOf(a) - progressOf(b) || byName(a, b)
     : how === 'most' ? (a, b) => progressOf(b) - progressOf(a) || byName(a, b)
+    : how === 'stagemost' ? (a, b) => stageOf(b) - stageOf(a) || byName(a, b)
+    : how === 'stageleast' ? (a, b) => stageOf(a) - stageOf(b) || byName(a, b)
     : how === 'first' ? byFirst
     : how === 'period' ? (a, b) => (a.period || 0) - (b.period || 0) || byName(a, b) : byName);
   // summary
