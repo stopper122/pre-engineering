@@ -118,7 +118,12 @@ function pack(o){ const s = unescape(encodeURIComponent(JSON.stringify(o))); let
 function unpack(b){ const s=atob(b); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(77+i%23)); return JSON.parse(decodeURIComponent(escape(t))); }
 let mem = null; // fallback if storage is blocked
 function load(){ try{ const v = localStorage.getItem(KEY); return v ? unpack(v) : mem; }catch(e){ return mem; } }
-function save(){ mem = S; try{ localStorage.setItem(KEY, pack(S)); }catch(e){} }
+// Two tabs of the final on one computer (Jason 2026-12-16): an old tab could overwrite a finished attempt when the
+// student switched away from it. Never save over a state of the same attempt that is further along: take it instead.
+function prog(s){ return s.stage==='done' ? 1e6 : (s.parts||[]).reduce((t, p) => t + ((p && p.resp) || []).length, 0); }
+function ahead(a, b){ return !!(a && b && a.start && a.start===b.start && prog(a) > prog(b)); }
+function save(){ const cur = load(); if (ahead(cur, S)) { S = mem = cur; render(); return; } mem = S; try{ localStorage.setItem(KEY, pack(S)); }catch(e){} }
+addEventListener('storage', e => { if (e.key!==KEY) return; const n = load(); if (n && ((!S.start && n.start) || ahead(n, S))) { S = mem = n; render(); } });
 
 let S = load() || { stage: 'start' };
 
