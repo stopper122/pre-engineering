@@ -168,8 +168,20 @@
 
   /* ---------- page UI ---------- */
   function students() { return (R && R.results || []).filter(r => !r.bad); }
+  // Rows are keyed by student ID now; carry over emails/notes/sent marks saved under the old name + period key.
+  function carryOver(list) {
+    if (!window.FXStudents) return;
+    let changed = false;
+    for (const st of list) {
+      const k = R.keyOf(st.name, st.period), old = FXStudents.nameKey(st.name, st.period);
+      if (k === old) continue;
+      for (const m of [S.emails, S.notes, S.sent]) if (m[old] != null && m[k] == null) { m[k] = m[old]; changed = true; }
+    }
+    if (changed) save(S);
+  }
   function render() {
     const list = students();
+    carryOver(list);
     $('rp-count').textContent = list.length ? list.length + ' student' + (list.length > 1 ? 's' : '') : '';
     if (!list.length) { $('rp-rows').innerHTML = '<tr><td colspan="6" class="muted">Read the result codes in step 2 first.</td></tr>'; updateBtn(); return; }
     $('rp-rows').innerHTML = list.map((st, i) => {

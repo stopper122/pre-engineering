@@ -104,7 +104,7 @@ tr.flag td{background:var(--warn-soft)}
 
   <section class="panel">
     <h2>2. Paste result codes</h2>
-    <p class="muted small">Finished codes come in live on the <a href="final-live.html" style="color:var(--accent)"><b>Live Progress page</b></a>: press <b>Send finished codes to the Results page</b> there and they are added below. Paste codes from anywhere else too (a student's screen, Classroom comments, an email). Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student name and period.</p>
+    <p class="muted small">Finished codes come in live on the <a href="final-live.html" style="color:var(--accent)"><b>Live Progress page</b></a>: press <b>Send finished codes to the Results page</b> there and they are added below. Paste codes from anywhere else too (a student's screen, Classroom comments, an email). Codes starting with FX (written), CK (circuit practical) and CD (SolidWorks practical) are found automatically and combined by student ID (so different spellings of a name still land on one row), or by name and period for codes without an ID.</p>
     <textarea id="paste" placeholder="FX04001-…"></textarea>
     <div class="btns"><button id="read">Read codes</button><button class="secondary" id="csv">Download CSV</button><button class="secondary" id="clear">Clear</button><span class="muted small" id="count"></span></div>
   </section>
@@ -156,7 +156,8 @@ tr.flag td{background:var(--warn-soft)}
 
 <script src="final-exam/bank.js?v=14"></script>
 <script src="final-exam/core.js?v=19"></script>
-<script src="final-exam/reports.js?v=2"></script>
+<script src="final-exam/students.js?v=1"></script>
+<script src="final-exam/reports.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -208,25 +209,27 @@ const CK_MEAS = {
   3: ['Current through J2 (DCA 200m)','Current through J3 (DCA 200m)','Current through J4 (DCA 200m)','Current through J3, S2 off','Current through J4, S2 off','Current through J2, S3 off','Lit resistance of a bulb (current given, measure V, Ohm\'s law)','Power of a bulb (current given, measure V, P = V × I)'],
   4: ['Current through J1 (5A, 5ADC jack)','Current through J1, S2 off (5A)','Lit resistance of L3 (measure V and I, Ohm\'s law)','Lit resistance of L1 (measure V and I, Ohm\'s law)','Power of L4 (measure V and I, P = V × I)','Power of L2 (measure V and I, P = V × I)','Branch current through J2, J3 or J4 (DCA 200m)']
 };
-const keyOf = (name, period) => String(name||'').toLowerCase().replace(/[^a-z,]/g,'') + '|' + period;
+const keyOf = FXStudents.keyOf; // student ID when the name has " #ID", else name + period
 const when = d => d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function readCodes(){
   const text = $('paste').value;
   try { localStorage.setItem('fx-paste', text); } catch(e){}
   const found = text.toUpperCase().match(/(?:FX|CK|CD)[0-9A-Z]{5}(?:-[0-9A-Z]{1,5})+/g) || [];
-  const seen = new Set(), byKey = {}; results = [];
+  const seen = new Set(), decoded = []; results = [];
   const bad = [];
   for (const c of found) {
     if (seen.has(c)) continue; seen.add(c);
     const isFX = c.startsWith('FX');
     const d = isFX ? FX.decodeResult(c) : FX.decodePractical(c);
     if (!d.ok) { bad.push(c); continue; }
-    d.code = c;
-    const k = keyOf(d.name, d.period);
-    const st = byKey[k] || (byKey[k] = { name: d.name, period: d.period, flags: [], fx: [], ck: [], cd: [] });
-    (isFX ? st.fx : d.kind === 2 ? st.cd : st.ck).push(d);
+    d.code = c; d.isFX = isFX;
+    decoded.push(d);
   }
-  for (const st of Object.values(byKey)) {
+  // One row per student ID, even when the student typed their name differently on each exam.
+  const groups = FXStudents.group(decoded, d => d.name, d => d.period, d => d.start);
+  for (const g of groups) {
+    const st = { name: g.name, period: g.period, flags: FXStudents.flags(g), fx: [], ck: [], cd: [] };
+    for (const d of g.items) (d.isFX ? st.fx : d.kind === 2 ? st.cd : st.ck).push(d);
     const sc = {};
     const one = (arr, label) => { if (arr.length > 1) st.flags.push({ t: arr.length + ' ' + label + ' codes', bad: true }); return arr[0] || null; };
     st.w = one(st.fx, 'written'); st.c = one(st.ck, 'circuit'); st.d = one(st.cd, 'SolidWorks practical');
