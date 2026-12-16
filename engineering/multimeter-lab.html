@@ -848,7 +848,13 @@ let X=null;
 const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function xpack(o){ const s=unescape(encodeURIComponent(JSON.stringify(o))); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return btoa(t); }
 function xunpack(b){ const s=atob(b); let t=''; for(let i=0;i<s.length;i++) t+=String.fromCharCode(s.charCodeAt(i)^(61+i%19)); return JSON.parse(decodeURIComponent(escape(t))); }
-function xsave(){ try{ localStorage.setItem(XKEY,xpack(X)); }catch(e){} }
+// Two tabs of the final on one computer (Jason 2026-12-16): an old tab still on the warm-up overwrote a finished
+// attempt when the student switched away from it. Never save over a state of the same attempt that is further along:
+// take that state instead. Also follow the other tab right away when it saves.
+function xprog(s){ return s.stage==='done'?1e6:(s.items||[]).length*2+(s.cur&&s.cur.warm?0:1); }
+function xahead(a,b){ return !!(a&&b&&a.start&&a.start===b.start&&!a.practice&&!b.practice&&xprog(a)>xprog(b)); }
+function xadopt(s){ X=s; if(X.stage==='done') examDone(); else { xov(''); if(!X.cur) examPick(); examSetupBoard(); } }
+function xsave(){ const cur=xload(); if(xahead(cur,X)){ xadopt(cur); return; } try{ localStorage.setItem(XKEY,xpack(X)); }catch(e){} }
 function xload(){ try{ const v=localStorage.getItem(XKEY); return v?xunpack(v):null; }catch(e){ return null; } }
 // Live progress for Mr. Brown's teacher page (final-exam/live.js). Final only, never practice.
 function xlive(){
@@ -1003,6 +1009,7 @@ function examInit(){
   addEventListener('popstate',()=>{ history.pushState({x:1},'',location.href); if(X&&X.stage==='round'){ flash('Going back is turned off during the final.',true); update(); } });
   addEventListener('beforeunload',e=>{ if(X&&X.stage==='round'){ e.preventDefault(); e.returnValue=''; } });
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&X&&X.stage==='round'){ X.leaves++; xsave(); xlive(); } });
+  addEventListener('storage',e=>{ if(e.key!==XKEY||!EXAM) return; const n=xload(); if(!n||n.practice) return; if((!X||X.practice)&&n.start||xahead(n,X)) xadopt(n); });
   X=xload();
   if(!X) examStartScreen();
   else if(X.stage==='done') examDone();
