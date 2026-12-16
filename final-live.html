@@ -128,6 +128,7 @@
 
 <script src="final-exam/bank.js?v=14"></script>
 <script src="final-exam/core.js?v=19"></script>
+<script src="final-exam/students.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -141,7 +142,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const keyOf = (name, period) => String(name || '').toLowerCase().replace(/[^a-z,]/g, '') + '|' + period;
+const keyOf = FXStudents.keyOf; // student ID when the name has " #ID", else name + period
 const ago = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? s + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 const tm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -321,15 +322,12 @@ function verify(code, exam) {
 let students = [];
 function build() {
   const course = $('course').value;
-  const by = {};
-  for (const r of recs) {
-    if ((r.course || 'pe') !== course || !EXAMS.some(([k]) => k === r.exam)) continue;
-    const k = keyOf(r.name, r.period);
-    const st = by[k] || (by[k] = { name: r.name, period: r.period, ex: {} });
-    (st.ex[r.exam] = st.ex[r.exam] || []).push(r);
-  }
-  students = Object.values(by).map(st => {
-    st.cur = {}; st.flags = [];
+  // One row per student ID, even when the student typed their name differently on each exam.
+  const mine = recs.filter(r => (r.course || 'pe') === course && EXAMS.some(([k]) => k === r.exam));
+  students = FXStudents.group(mine, r => r.name, r => r.period, r => r.updatedAt || r.start).map(g => {
+    const st = { name: g.name, period: g.period, ex: {} };
+    for (const r of g.items) (st.ex[r.exam] = st.ex[r.exam] || []).push(r);
+    st.cur = {}; st.flags = FXStudents.flags(g);
     for (const [k, label] of EXAMS) {
       const list = st.ex[k]; if (!list) continue;
       // one entry per attempt (same start time); keep the newest state of each
@@ -483,7 +481,7 @@ $('check').onclick = () => {
     const d = verify(c, exam);
     if (!d || !d.ok) return `<div class="no">${esc(c.slice(0, 24))}… · can't read this code (incomplete or mistyped).</div>`;
     const sc = exam === 'written' ? (() => { const p = d.parts.filter(p => p.resp.length); return p.length ? p.reduce((a, b) => a + b.score, 0) / p.length : 0; })() : d.score;
-    const st = students.find(s => keyOf(s.name, s.period) === keyOf(d.name, d.period));
+    const st = students.find(s => keyOf(s.name, s.period) === keyOf(d.name, d.period)) || students.find(s => FXStudents.nameKey(s.name, s.period) === FXStudents.nameKey(d.name, d.period));
     const r = st && st.cur[exam];
     const match = !r ? 'No live record for this student and part: use this code for their score.'
       : r.status === 'done' && r.code && r.code.toUpperCase() === c ? 'Matches the live record ✓'
