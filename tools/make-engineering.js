@@ -43,7 +43,7 @@ function common(s, file) {
   // The live progress page is shared (one page, Engineering view with ?course=eng).
   s = s.replace(/href="final-live\.html"/g, 'href="../final-live.html?course=eng"');
   // Classroom CAD final/practice links open in Engineering mode.
-  s = s.replace(/(classroom-cad\.pages\.dev\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
+  s = s.replace(/((?:classroom-cad\.pages\.dev|pre-engineering\/cad)\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
   // Saved progress / attempts / practice history get their own keys.
   s = s.replace(/((?:KEY|ATTEMPTS|STORE|XKEY|XATT|PKEY)\s*=\s*')pe-/g, '$1eng-');
   if (/(?:KEY|ATTEMPTS|STORE|XKEY|XATT|PKEY)\s*=\s*'pe-/.test(s)) throw new Error(file + ': a pe- key was left');
@@ -77,7 +77,7 @@ function home() {
   const head = s.slice(0, s.indexOf('<body>'));
   const m = s.match(/<section>\s*<h2>Final Exam Practice<\/h2>[\s\S]*?<\/section>/);
   if (!m) throw new Error('index.html: Final Exam Practice section not found');
-  let sec = m[0].replace(/\s*<b>In Engineering\?<\/b>[^<]*<a [^>]*>[^<]*<\/a>\./, '').replace(/(classroom-cad\.pages\.dev\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
+  let sec = m[0].replace(/\s*<b>In Engineering\?<\/b>[^<]*<a [^>]*>[^<]*<\/a>\./, '').replace(/((?:classroom-cad\.pages\.dev|pre-engineering\/cad)\/\?(?:final|practice)=1)(?!&course)/g, '$1&course=eng');
   if (!/src="access\/tabs\.js/.test(head)) throw new Error('index.html: access/tabs.js script tag not found');
   let h = head.replace(/src="access\//g, 'src="../access/').replace(/<title>[^<]*<\/title>/, "<title>Mr. Brown's Engineering: Final Exam</title>");
   return banner('index.html') + h + `<body>
