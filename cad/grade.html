@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Grade Practice Parts</title>
+    <script type="module" crossorigin src="./assets/grade-DWn0-2Gy.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/fromswasm-BSej4yAv.js">
+    <link rel="modulepreload" crossorigin href="./assets/finalcheck-BJr8X_1q.js">
+    <link rel="stylesheet" crossorigin href="./assets/grade-SYw6sASY.css">
+  </head>
+  <body>
+    <div id="grade">
+      <header>
+        <h1>Grade Practice Parts</h1>
+        <a href="./" class="back">Back to Classroom CAD</a>
+      </header>
+      <section class="controls">
+        <label>Drawing
+          <select id="asg">
+            <option value="">From each file (saved choice or file name)</option>
+          </select>
+        </label>
+        <label class="btn">Choose files…<input type="file" id="files" multiple accept=".ccad,.ccasm,.json" hidden /></label>
+        <label class="btn">Choose a folder…<input type="file" id="folder" webkitdirectory multiple hidden /></label>
+        <button id="clear" type="button">Clear</button>
+        <span id="state">Loading the 3D engine…</span>
+      </section>
+      <div id="drop">Drop .ccad files or folders here. Folder names like “3 - Pre-Engineering” become the period.</div>
+      <p class="note">Students save parts from Classroom CAD with File › Save (.ccad). SOLIDWORKS parts (.SLDPRT) can't be read in a browser; open them in SOLIDWORKS and run the “Send to Classroom CAD” macro to make a .ccad first. Nothing is uploaded: files are checked on this computer.</p>
+      <section id="out"></section>
+    </div>
+  </body>
+</html>

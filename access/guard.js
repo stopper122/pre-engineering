@@ -13,7 +13,7 @@
   };
   var PE = 'https://stopper122.github.io/pre-engineering/';
   var RB = 'https://stopper122.github.io/robotics/';
-  var CAD = 'https://classroom-cad.pages.dev/';
+  var CAD = PE + 'cad/'; // Classroom CAD build (tools/update-cad.sh); the old classroom-cad.pages.dev copy is still recognized below
   // site: pe = Pre-Engineering site, rb = Robotics site, cad = Classroom CAD
   // path: file names on that site; param: [name] (present) or [name, value] or [name, '!value']; also: [names] that must all be present
   var TOOLS = [
@@ -72,6 +72,7 @@
     try { url = new URL(u, location.href); } catch (e) { return null; }
     var p = url.pathname, h = url.hostname, m;
     if (/(^|\.)classroom-cad\.pages\.dev$/.test(h)) return { site: 'cad', file: p.replace(/^\//, ''), params: url.searchParams };
+    if ((m = p.match(/\/pre-engineering\/cad\/(.*)$/))) return { site: 'cad', file: m[1], params: url.searchParams };
     if ((m = p.match(/\/pre-engineering\/(.*)$/))) return { site: 'pe', file: m[1], params: url.searchParams };
     if ((m = p.match(/\/robotics\/(.*)$/))) return { site: 'rb', file: m[1], params: url.searchParams };
     return { site: null, file: p, params: url.searchParams, href: url.href };

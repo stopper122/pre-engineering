@@ -1,0 +1,1 @@
+Built from stopper122/classroom-cad @ 13a6a9c on 2026-12-19T02:56Z by tools/update-cad.sh. Do not edit these files by hand.
